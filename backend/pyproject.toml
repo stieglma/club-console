@@ -20,6 +20,7 @@ dev = [
     "django-types==0.24.0",
     "poethepoet==0.49.0",
     "pytest==9.2.0",
+    "pytest-cov==7.0.0",
     "pytest-django==4.14.0",
     "ruff==0.17.5",
     "skylos==5.6.0",
@@ -48,7 +49,7 @@ env-check = { sequence = ["varlock-version", { cmd = "varlock load --agent" }] }
 env-codegen = { sequence = ["varlock-version", { cmd = "varlock codegen" }], help = "Regenerate the typed Python module without resolving secrets" }
 django-check = { cmd = "python manage.py check" }
 migration-check = { cmd = "python manage.py makemigrations --check --dry-run" }
-test = { cmd = "pytest" }
+test = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml" }
 package-build = { cmd = "uv build" }
 
 [tool.poe.tasks.check-static]
@@ -69,6 +70,13 @@ sequence = [
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "club_console_backend.test_settings"
 testpaths = ["tests"]
+
+# Relative paths keep the XML report portable between test and scanner jobs.
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["src"]
+omit = ["src/club_console_backend/env.py"]
 
 [tool.ruff]
 target-version = "py314"

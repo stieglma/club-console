@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -9,18 +11,30 @@ permissions:
   contents: read
 
 jobs:
-  actions-lock-check:
+  changes:
     runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      contract: ${{ steps.filter.outputs.contract }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: github/gh-actions-lock@verify/v0.5.1
-        with:
-          args: --verify --fail-on-warning
+      - name: Test change selection
+        run: python3 -m unittest discover -s scripts/tests
+      - name: Select affected jobs
+        id: filter
+        run: python3 scripts/ci_changes.py
 
   backend-checks-and-build:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: backend
@@ -48,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.3.3
         with:
@@ -80,9 +95,40 @@ jobs:
           show-summary: false
           fail-on-error: true
       - run: uv run --locked poe check
+      # Fork and Dependabot PRs still run checks, but cannot authenticate via OIDC.
+      - name: Authenticate to SonarQube Cloud via OIDC
+        if: >-
+          github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+           github.actor != 'dependabot[bot]')
+        uses: SonarSource/sonarqube-auth-action@v1.0.1
+        id: auth
+        with:
+          project-key: stieglma_club-console_backend
+          export-env: false
+      - name: Scan and wait for quality gate
+        if: >-
+          github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+           github.actor != 'dependabot[bot]')
+        uses: SonarSource/sonarqube-scan-action@v8.5.0
+        env:
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        with:
+          projectBaseDir: backend
+          args: >-
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.qualitygate.wait=true
 
-  api-contract-check:
+  frontend-checks-and-build:
+    needs: changes
+    # Backend-only changes still need API contract verification.
+    if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: frontend
@@ -91,6 +137,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.3.3
         with:
@@ -112,49 +159,62 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm api:check
+      - name: Verify API contract and generated client
+        run: pnpm api:check
+      - name: Run frontend checks and tests
+        if: needs.changes.outputs.frontend == 'true'
+        run: pnpm check
+      - name: Build frontend
+        if: needs.changes.outputs.frontend == 'true'
+        run: pnpm build:production
+      # Fork and Dependabot PRs still run checks, but cannot authenticate via OIDC.
+      - name: Authenticate to SonarQube Cloud via OIDC
+        if: >-
+          needs.changes.outputs.frontend == 'true' &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]'))
+        uses: SonarSource/sonarqube-auth-action@v1.0.1
+        id: auth
+        with:
+          project-key: stieglma_club-console_frontend
+          export-env: false
+      - name: Scan and wait for quality gate
+        if: >-
+          needs.changes.outputs.frontend == 'true' &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]'))
+        uses: SonarSource/sonarqube-scan-action@v8.5.0
+        env:
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        with:
+          projectBaseDir: frontend
+          args: >-
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.qualitygate.wait=true
 
-  frontend-checks:
+  required:
+    name: CI required
+    if: always()
+    needs:
+      - changes
+      - backend-checks-and-build
+      - frontend-checks-and-build
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: frontend
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          version: "12.23.0"
-          package_json_file: frontend/package.json
-          run_install: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "26.13.1"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-
-  frontend-build:
-    needs: [api-contract-check, frontend-checks]
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          version: "12.23.0"
-          package_json_file: frontend/package.json
-          run_install: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "26.13.1"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:production
+      - name: Require successful applicable jobs
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          results = json.loads(os.environ["JOB_RESULTS"])
+          failed = [name for name, job in results.items()
+                    if job["result"] not in {"success", "skipped"}]
+          if results["changes"]["result"] != "success" or failed:
+              raise SystemExit(f"Required CI jobs failed or were cancelled: {failed}")
+          print("All applicable CI jobs passed; unrelated jobs were skipped.")
+          PY

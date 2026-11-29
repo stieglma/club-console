@@ -8,13 +8,13 @@ workflows:
         - 'actions/setup-node@v7.1.0'
         - 'astral-sh/setup-uv@v10.3.3'
         - 'dmno-dev/varlock-action@v1.0.5'
-        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'pnpm/action-setup@v6.1.1'
-    '.github/workflows/secrets.yml':
+        - 'sonarsource/sonarqube-auth-action@v1.0.1'
+        - 'sonarsource/sonarqube-scan-action@v8.5.0'
+    '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'gitleaks/gitleaks-action@v3.0.0'
-    '.github/workflows/zizmor.yml':
-        - 'actions/checkout@v7.0.1'
         - 'zizmorcore/zizmor-action@v0.9.2'
 dependencies:
     'actions/checkout@v7.0.1':
@@ -57,6 +57,16 @@ dependencies:
         commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
         owner_id: 21320719
         repo_id: 262289747
+    'sonarsource/sonarqube-auth-action@v1.0.1':
+        ref: 'v1.0.1'
+        commit: 'sha1-bba0c5629afd26ab56e4e3b84d8c7639d24073e0'
+        owner_id: 545988
+        repo_id: 1428683695
+    'sonarsource/sonarqube-scan-action@v8.5.0':
+        ref: 'v8.5.0'
+        commit: 'sha1-59202af334b4ba7b5db01b701b8e79f8b3bef0f4'
+        owner_id: 545988
+        repo_id: 366408409
     'zizmorcore/zizmor-action@v0.9.2':
         ref: 'v0.9.2'
         commit: 'sha1-1b4550e929643b8b26a62303c6bd64814271a4f1'

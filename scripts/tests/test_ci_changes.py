@@ -1,0 +1,116 @@
+"""Run with python3 -m unittest discover -s scripts/tests."""
+
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location(
+    "ci_changes", Path(__file__).resolve().parents[1] / "ci_changes.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+ci_changes = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ci_changes)
+
+
+class ChangeSelectionTests(unittest.TestCase):
+    def test_docs_skip_expensive_jobs(self):
+        self.assertFalse(any(ci_changes.classify(["README.md"]).values()))
+
+    def test_backend_also_checks_contract(self):
+        result = ci_changes.classify(["backend/src/api.py"])
+        self.assertTrue(result["backend"])
+        self.assertTrue(result["contract"])
+        self.assertFalse(result["frontend"])
+
+    def test_frontend_and_contract_changes(self):
+        for path in ["frontend/tests/App.test.tsx", "api/openapi.json"]:
+            with self.subTest(path=path):
+                result = ci_changes.classify([path])
+                self.assertTrue(result["frontend"])
+                self.assertTrue(result["contract"])
+                self.assertFalse(result["backend"])
+
+    def test_ci_changes_run_everything(self):
+        for path in [".github/workflows/ci.yml", "scripts/ci_changes.py"]:
+            self.assertTrue(all(ci_changes.classify([path]).values()))
+
+    def test_security_workflow_does_not_build_applications(self):
+        result = ci_changes.classify([".github/workflows/security.yml"])
+        self.assertTrue(result["actions"])
+        self.assertTrue(result["zizmor"])
+        self.assertFalse(result["backend"])
+        self.assertFalse(result["frontend"])
+
+    def test_action_lock_changes_only_select_workflow_checks(self):
+        result = ci_changes.classify([".github/workflows/actions.lock"])
+        self.assertTrue(result["actions"])
+        self.assertTrue(result["zizmor"])
+        self.assertFalse(result["backend"])
+        self.assertFalse(result["frontend"])
+
+    def test_local_action_changes_run_everything(self):
+        self.assertTrue(
+            all(ci_changes.classify([".github/actions/setup/action.yml"]).values())
+        )
+
+    def test_manual_and_initial_push_run_everything(self):
+        self.assertIsNone(ci_changes.changed_paths({}, "workflow_dispatch"))
+        self.assertIsNone(ci_changes.changed_paths({"before": "0" * 40}, "push"))
+
+    def test_git_diff_includes_deleted_and_added_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+
+            def git(*args):
+                return (
+                    subprocess.run(
+                        ["git", "-C", directory, *args], check=True, capture_output=True
+                    )
+                    .stdout.decode()
+                    .strip()
+                )
+
+            git("init")
+            git("config", "user.email", "ci@example.invalid")
+            git("config", "user.name", "CI test")
+            root = Path(directory)
+            (root / "backend").mkdir()
+            (root / "backend/old.py").write_text("example\n")
+            git("add", ".")
+            git("commit", "-m", "base")
+            base = git("rev-parse", "HEAD")
+            (root / "frontend").mkdir()
+            (root / "backend/old.py").rename(root / "frontend/new.ts")
+            git("add", ".")
+            git("commit", "-m", "move")
+            head = git("rev-parse", "HEAD")
+            original_run = subprocess.run
+
+            def run_in_repo(command, **kwargs):
+                return original_run(command, cwd=directory, **kwargs)
+
+            with patch.object(ci_changes.subprocess, "run", side_effect=run_in_repo):
+                event = {"pull_request": {"base": {"sha": base}, "head": {"sha": head}}}
+                paths = ci_changes.changed_paths(event, "pull_request")
+                pushed_paths = ci_changes.changed_paths(
+                    {"before": base, "after": head}, "push"
+                )
+            self.assertCountEqual(paths, ["backend/old.py", "frontend/new.ts"])
+            self.assertCountEqual(pushed_paths, paths)
+
+    def test_diff_failure_is_not_treated_as_no_changes(self):
+        with patch.object(
+            ci_changes.subprocess,
+            "run",
+            side_effect=subprocess.CalledProcessError(1, "git"),
+        ):
+            with self.assertRaises(subprocess.CalledProcessError):
+                ci_changes.changed_paths(
+                    {"before": "a" * 40, "after": "b" * 40}, "push"
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
