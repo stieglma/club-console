@@ -12,7 +12,7 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", ["lcov", { projectRoot: ".." }]],
+      reporter: ["text", "lcov"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/api/generated/**"],
     },

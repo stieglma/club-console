@@ -11,7 +11,22 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      zizmor: ${{ steps.filter.outputs.zizmor }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select affected jobs
+        id: filter
+        run: python3 scripts/ci_changes.py
+
   zizmor:
+    needs: changes
+    if: needs.changes.outputs.zizmor == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -29,3 +44,17 @@ jobs:
           # Findings are enforced through code-scanning merge protection,
           # not the job's exit status. Never use pull_request_target here.
           advanced-security: true
+
+  required:
+    name: Workflow security required
+    if: always()
+    needs: [changes, zizmor]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful applicable audit
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          AUDIT_RESULT: ${{ needs.zizmor.result }}
+        run: |
+          test "$CHANGES_RESULT" = success
+          test "$AUDIT_RESULT" = success || test "$AUDIT_RESULT" = skipped
