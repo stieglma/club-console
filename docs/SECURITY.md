@@ -4,7 +4,7 @@
 
 Use GitHub's **Report a vulnerability** form:
 
-https://github.com/stieglma/club-console/security/advisories/new
+[Report a vulnerability](https://github.com/stieglma/club-console/security/advisories/new)
 
 Reports should go through GitHub private vulnerability reporting, not public
 issues, pull requests, discussions, or comments. Include the affected revision,

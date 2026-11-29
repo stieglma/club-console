@@ -17,6 +17,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       contract: ${{ steps.filter.outputs.contract }}
+      markdown: ${{ steps.filter.outputs.markdown }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -27,6 +28,20 @@ jobs:
       - name: Select affected jobs
         id: filter
         run: python3 scripts/ci_changes.py
+
+  markdown:
+    name: Markdown lint
+    needs: changes
+    if: needs.changes.outputs.markdown == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint repository Markdown
+        uses: DavidAnson/markdownlint-cli2-action@v25.0.0
+        with:
+          globs: "**/*.{md,MD}"
 
   backend-checks-and-build:
     needs: changes
@@ -200,6 +215,7 @@ jobs:
     if: always()
     needs:
       - changes
+      - markdown
       - backend-checks-and-build
       - frontend-checks-and-build
     runs-on: ubuntu-24.04
