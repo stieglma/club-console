@@ -1,17 +1,17 @@
 # Agent guidance
 
-## Read first
+## Read if required
 
-- [Project introduction and roadmap](docs/README.md): product intent and status
-- [Contributing](docs/CONTRIBUTING.md): change process and contribution terms
-- [Development guide](docs/development.md): setup, environment, commands, and CI
-- [Code conventions](docs/code-conventions.md): coding and documentation rules
-- [Security policy](docs/SECURITY.md): private reporting and synthetic-data policy
+Consult these only when relevant to the task:
+
+- [Project introduction and roadmap](docs/README.md): product intent and planning
+- [Development guide](docs/development.md): setup, environment, commands, or CI questions
+- [Security policy](docs/SECURITY.md): vulnerability reporting or data-handling questions
 
 Keep human-facing documentation in `docs/`, not at the repository root. The legal
 `LICENSE` remains at the root and must not be changed as incidental cleanup.
 
-## Repository map and current scope
+## Repository map
 
 - `backend/`: independent Django/Django Ninja project, managed with uv and Poe
 - `frontend/`: independent React/TypeScript/Vite+ project, managed with pnpm
@@ -20,9 +20,7 @@ Keep human-facing documentation in `docs/`, not at the repository root. The lega
 - `scripts/`: change selection, selector tests, and publication scanning
 - `.github/workflows/`: component CI and workflow/secret security checks
 
-There is no root package or cross-language workspace. The app is a scaffold:
-only an application shell and example API exist. Allauth dependencies are present,
-but authentication flows and roadmap domain features are not implemented.
+There is no root package or cross-language workspace.
 Use clear English prose; include German domain terms when they clarify club
 concepts. Distinguish planned features from implemented behavior.
 
