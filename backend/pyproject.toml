@@ -60,6 +60,17 @@ sequence = ["env-check", "format-check", "lint", "typecheck", "deadcode"]
 help = "Gate sequence; use check to include Varlock validation"
 sequence = ["check-static", "django-check", "migration-check", "test", "package-build"]
 
+[tool.poe.tasks.check-integration-gates]
+help = "Database checks, tests, and build; static checks run separately"
+sequence = ["django-check", "migration-check", "test", "package-build"]
+
+[tool.poe.tasks.check-integration]
+help = "Run integration/build checks through Varlock without repeating static checks"
+sequence = [
+    "varlock-version",
+    { cmd = "varlock run -- uv run --locked poe check-integration-gates" },
+]
+
 [tool.poe.tasks.check]
 help = "Validate test environment, run all backend gates, and build"
 sequence = [

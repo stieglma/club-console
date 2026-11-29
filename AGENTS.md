@@ -23,7 +23,8 @@ Keep human-facing documentation in `docs/`, not at the repository root. The lega
 There is no root package or cross-language workspace. The app is a scaffold:
 only an application shell and example API exist. Allauth dependencies are present,
 but authentication flows and roadmap domain features are not implemented.
-Do not describe planned features as working functionality.
+Use clear English prose; include German domain terms when they clarify club
+concepts. Distinguish planned features from implemented behavior.
 
 ## Working rules
 

@@ -190,10 +190,16 @@ validation. The Markdown hook checks all repository Markdown when Markdown or
 its configuration changes, rather than only individual staged files.
 Hooks do not auto-stage or apply fixes.
 
-Pre-push runs both full project gates, Markdown linting, and online workflow-lock
-verification. PostgreSQL and authenticated `gh` access are required. Checks that
-normally take more than five seconds belong on pre-push, not pre-commit;
-remeasure as the project grows rather than silently skipping slow checks.
+Pre-push runs only the additional checks: backend Django/migration checks,
+PostgreSQL tests and package build; API contract verification and the frontend
+production build; and online workflow-lock provenance verification. It does not
+repeat pre-commit's static checks, frontend tests, Markdown lint, or offline
+workflow audits. PostgreSQL and authenticated `gh` access are required.
+CI independently runs the full applicable gates.
+
+Run the backend push-only checks with
+`(cd backend && uv run --locked poe check-integration)` and frontend push-only
+checks with `(cd frontend && pnpm api:check && pnpm build:production)`.
 
 To run hooks manually:
 
@@ -209,8 +215,7 @@ included in `CI required`, selected when Markdown files or the lint configuratio
 change (including deleted/renamed files). When selected, it lints all repository
 Markdown. Unrelated application-only changes skip it; documentation-only PRs
 are checked without application builds. Secret scanning remains unfiltered in
-`Workflow security required`. See [contributing](CONTRIBUTING.md#ci-and-review)
-for review and publication requirements.
+`Workflow security required`.
 
 ## API contract
 

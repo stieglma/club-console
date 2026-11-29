@@ -30,16 +30,15 @@ pre-commit:
       glob: lefthook.yml
       run: lefthook validate
 
-# Always run both projects before pushing, including contract regeneration.
-# Integration/build checks stay here even when fast on this tiny scaffold.
+# Run only checks not already covered by pre-commit.
+# CI independently runs the complete gates.
 pre-push:
   parallel: true
   commands:
-    markdown:
-      run: markdownlint-cli2
     actions-lock:
+      # Online provenance verification, unlike pre-commit's offline coverage check.
       run: gh actions-lock --verify --fail-on-warning
-    backend-checks-and-build:
-      run: cd backend && uv run --locked poe check
-    frontend-checks-and-build:
-      run: cd frontend && pnpm build
+    backend-integration-and-build:
+      run: cd backend && uv run --locked poe check-integration
+    frontend-contract-and-build:
+      run: cd frontend && pnpm api:check && pnpm build:production
