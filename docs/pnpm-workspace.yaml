@@ -1,6 +1,0 @@
-# Independent documentation tooling, not a cross-project workspace.
-engineStrict: true
-minimumReleaseAge: 20160
-minimumReleaseAgeStrict: true
-minimumReleaseAgeIgnoreMissingTime: false
-trustLockfile: false

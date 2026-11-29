@@ -51,8 +51,10 @@ change through. If a check cannot run, describe the blocker in the PR.
 
 ## CI and review
 
-CI selects application checks according to changed paths. Markdown linting and
-secret detection run for every PR, including documentation-only changes.
+CI selects application checks and Markdown linting according to changed paths.
+Markdown/configuration changes select the Markdown job, which lints all repository
+Markdown; unrelated application-only changes skip it. Secret detection runs for
+every PR, including documentation-only changes.
 The stable required summaries are `CI required` and `Workflow security required`.
 Applicable application checks include tests, builds, contract freshness, and
 SonarQube Cloud quality gates. Fork and Dependabot PRs skip only Sonar analysis

@@ -27,7 +27,12 @@ def classify(paths: list[str]) -> dict[str, bool]:
         or path.startswith("scripts/tests/")
         for path in paths
     )
+    markdown = shared or any(
+        path.lower().endswith(".md") or path == ".markdownlint-cli2.jsonc"
+        for path in paths
+    )
     return {
+        "markdown": markdown,
         "backend": backend,
         "frontend": frontend,
         "contract": backend or frontend,
@@ -58,7 +63,9 @@ def main() -> None:
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     paths = changed_paths(event, os.environ["GITHUB_EVENT_NAME"])
     selected = (
-        dict.fromkeys(["backend", "frontend", "contract", "actions", "zizmor"], True)
+        dict.fromkeys(
+            ["backend", "frontend", "contract", "markdown", "actions", "zizmor"], True
+        )
         if paths is None
         else classify(paths)
     )

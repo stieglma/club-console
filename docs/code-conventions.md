@@ -66,8 +66,9 @@ add speculative abstractions or dependencies just to anticipate roadmap items.
   label fenced code blocks with a language (`sh`, `json`, `text`, etc.).
 - Use relative links between repository documents. State each command's working
   directory and avoid instructions that depend on undocumented local state.
-- Run `pnpm --dir docs lint` from the root. Its shared configuration applies
-  locally, in hooks, and in CI; dependency/cache/build artifacts are excluded.
+- Run the globally installed `markdownlint-cli2` from the root. Hooks assume it
+  exists; CI uses the Markdownlint action. Both use the shared configuration,
+  excluding dependency/cache/build artifacts.
 - Keep lines readable (normally around 80 characters). Markdown line length is
   not enforced because tables, links, and shell commands can legitimately be long.
 - Update the relevant guide when behavior changes instead of adding setup details

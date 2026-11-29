@@ -24,8 +24,8 @@ pre-commit:
       glob: .github/workflows/**
       run: gh actions-lock --verify-local --fail-on-warning
     markdown:
-      glob: "{**/*.md,**/*.MD,.markdownlint-cli2.jsonc,docs/package.json,docs/pnpm-lock.yaml,docs/pnpm-workspace.yaml}"
-      run: pnpm --dir docs lint
+      glob: "{**/*.md,**/*.MD,.markdownlint-cli2.jsonc}"
+      run: markdownlint-cli2
     hook-config:
       glob: lefthook.yml
       run: lefthook validate
@@ -36,7 +36,7 @@ pre-push:
   parallel: true
   commands:
     markdown:
-      run: pnpm --dir docs lint
+      run: markdownlint-cli2
     actions-lock:
       run: gh actions-lock --verify --fail-on-warning
     backend-checks-and-build:

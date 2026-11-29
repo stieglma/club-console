@@ -20,13 +20,28 @@ class ChangeSelectionTests(unittest.TestCase):
         for path in [
             "docs/README.md",
             "docs/development.md",
-            "docs/package.json",
-            "docs/pnpm-lock.yaml",
+            "backend/notes.MD",
             "AGENTS.md",
             ".markdownlint-cli2.jsonc",
         ]:
             with self.subTest(path=path):
-                self.assertFalse(any(ci_changes.classify([path]).values()))
+                result = ci_changes.classify([path])
+                self.assertTrue(result["markdown"])
+                if not path.startswith("backend/"):
+                    self.assertFalse(result["backend"])
+                    self.assertFalse(result["frontend"])
+                    self.assertFalse(result["contract"])
+
+    def test_application_only_changes_skip_markdown(self):
+        for path in ["backend/src/api.py", "frontend/src/App.tsx", "api/openapi.json"]:
+            with self.subTest(path=path):
+                self.assertFalse(ci_changes.classify([path])["markdown"])
+
+    def test_deleted_or_renamed_markdown_selects_lint(self):
+        # changed_paths includes deleted paths and both sides of a rename.
+        for paths in [["docs/removed.md"], ["docs/old.md", "notes.txt"]]:
+            with self.subTest(paths=paths):
+                self.assertTrue(ci_changes.classify(paths)["markdown"])
 
     def test_backend_also_checks_contract(self):
         result = ci_changes.classify(["backend/src/api.py"])

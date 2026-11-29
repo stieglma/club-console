@@ -15,7 +15,7 @@ Keep human-facing documentation in `docs/`, not at the repository root. The lega
 
 - `backend/`: independent Django/Django Ninja project, managed with uv and Poe
 - `frontend/`: independent React/TypeScript/Vite+ project, managed with pnpm
-- `docs/`: human-facing documentation and independent Markdown lint tooling
+- `docs/`: human-facing documentation (no package or workspace)
 - `api/openapi.json`: committed API contract
 - `scripts/`: change selection, selector tests, and publication scanning
 - `.github/workflows/`: component CI and workflow/secret security checks
@@ -48,7 +48,7 @@ From the root, with the disposable PostgreSQL service running:
 ```sh
 (cd backend && uv run --locked poe check)
 (cd frontend && pnpm build)
-pnpm --dir docs lint
+markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
 ```
 

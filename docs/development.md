@@ -24,14 +24,14 @@ and workflows when updating versions; this table is not a substitute for them.
 | Gitleaks | 8.30.1 | `.github/workflows/security.yml` |
 | Zizmor | 1.33.1 | `.github/workflows/security.yml` |
 | gh-actions-lock | 0.5.1 | `.github/workflows/security.yml` |
-| markdownlint-cli2 | 0.20.0 | `docs/package.json` (installed below) |
+| markdownlint-cli2 | 0.24.0 | Global CLI; matches CI action v25.0.0 |
 
 Install Node with your preferred version manager, GitHub CLI separately, and
 Gitleaks from its upstream release for your platform. Install the remaining
 standalone tools (review downloaded installers before executing them):
 
 ```sh
-npm install --global pnpm@12.23.0 lefthook@2.2.4
+npm install --global pnpm@12.23.0 lefthook@2.2.4 markdownlint-cli2@0.24.0
 curl -LsSf https://astral.sh/uv/0.13.10/install.sh -o /tmp/install-uv.sh
 sh /tmp/install-uv.sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -43,16 +43,16 @@ gh extension install github/gh-actions-lock --pin v0.5.1
 gitleaks version
 ```
 
-The standalone CLIs above are machine-level tools. Poe, Ruff, ty, and other
-Python development tools come from the backend lockfile. Markdown linting has
-its own independent package and lockfile in `docs/`, not a root workspace.
+The standalone CLIs above are machine-level tools, including Markdownlint.
+Hooks assume `markdownlint-cli2` is already on PATH; there is no documentation
+package or workspace. Poe, Ruff, ty, and other Python development tools come
+from the backend lockfile. CI uses the Markdownlint action directly.
 
 ### Install dependencies and hooks
 
 ```sh
 (cd backend && uv python install 3.14.10 && uv sync --frozen)
 (cd frontend && pnpm install --frozen-lockfile)
-pnpm --dir docs install --frozen-lockfile
 lefthook install
 lefthook validate
 ```
@@ -155,7 +155,7 @@ Full gates from the root, with PostgreSQL running:
 ```sh
 (cd backend && uv run --locked poe check)
 (cd frontend && pnpm build)
-pnpm --dir docs lint
+markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
 ```
 
@@ -173,7 +173,7 @@ For quicker iteration:
 | `backend/` | `uv run --locked poe --help` | List all available tasks |
 | `frontend/` | `pnpm check` | Format, lint, types, dead code, tests |
 | `frontend/` | `pnpm test` | Unit tests and coverage |
-| Root | `pnpm --dir docs lint` | Lint repository Markdown |
+| Root | `markdownlint-cli2` | Lint repository Markdown |
 
 Backend fixes: `(cd backend && uv run --locked ruff format .)` and
 `(cd backend && uv run --locked ruff check --fix .)`.
@@ -187,7 +187,7 @@ for dependencies, caches, and build output.
 Pre-commit runs a staged secret scan unconditionally, plus applicable project
 static checks, Markdown linting, workflow audits/lock coverage, and hook-config
 validation. The Markdown hook checks all repository Markdown when Markdown or
-its configuration/tooling changes, rather than only individual staged files.
+its configuration changes, rather than only individual staged files.
 Hooks do not auto-stage or apply fixes.
 
 Pre-push runs both full project gates, Markdown linting, and online workflow-lock
@@ -204,8 +204,10 @@ lefthook run pre-push --force
 
 CI uses `scripts/ci_changes.py` to select affected application jobs. Backend
 changes also verify the API contract; frontend/API changes run frontend gates.
-Changes to CI or the selector select all application jobs. Markdown gets a
-separate always-running job included in `CI required`, so documentation-only PRs
+Changes to CI or the selector select all jobs. Markdown has a separate job
+included in `CI required`, selected when Markdown files or the lint configuration
+change (including deleted/renamed files). When selected, it lints all repository
+Markdown. Unrelated application-only changes skip it; documentation-only PRs
 are checked without application builds. Secret scanning remains unfiltered in
 `Workflow security required`. See [contributing](CONTRIBUTING.md#ci-and-review)
 for review and publication requirements.
@@ -235,8 +237,7 @@ Direct dependencies are pinned in each manifest; Django stays on the 5.2 LTS
 series. Do not install both `django-types` and `django-stubs`: the pinned ty setup
 uses `django-types`.
 
-Both package managers (including the docs tooling package) apply a 14-day
-release-age floor; do not bypass it with
+Both package managers apply a 14-day release-age floor; do not bypass it with
 broad exceptions. pnpm's strict policy also checks frozen installs. uv's cutoff
 applies to resolution, not a fresh age audit of an arbitrarily edited lockfile.
 Review every lockfile change.
@@ -246,8 +247,6 @@ For intentional updates:
 ```sh
 (cd backend && uv lock --upgrade && uv lock --check)
 (cd frontend && pnpm update)
-# When updating documentation tooling:
-pnpm --dir docs update
 ```
 
 Run both full gates afterward. Keep Vite/Vitest overrides aligned with Vite+.

@@ -17,6 +17,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       contract: ${{ steps.filter.outputs.contract }}
+      markdown: ${{ steps.filter.outputs.markdown }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -30,25 +31,17 @@ jobs:
 
   markdown:
     name: Markdown lint
+    needs: changes
+    if: needs.changes.outputs.markdown == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          version: "12.23.0"
-          package_json_file: docs/package.json
-          run_install: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "26.13.1"
-          cache: pnpm
-          cache-dependency-path: docs/pnpm-lock.yaml
-      - name: Install locked Markdown tooling
-        run: pnpm --dir docs install --frozen-lockfile
       - name: Lint repository Markdown
-        run: pnpm --dir docs lint
+        uses: DavidAnson/markdownlint-cli2-action@v25.0.0
+        with:
+          globs: "**/*.{md,MD}"
 
   backend-checks-and-build:
     needs: changes
