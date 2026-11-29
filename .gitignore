@@ -22,6 +22,8 @@ __pycache__/
 dist/
 build/
 coverage/
+coverage.xml
+.scannerwork/
 htmlcov/
 .coverage*
 *.tsbuildinfo

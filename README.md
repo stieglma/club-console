@@ -102,7 +102,7 @@ Vite/Vitest overrides align plugin types and tests with Vite+'s bundled versions
 keep those overrides aligned when upgrading Vite+. Lefthook is installed
 globally for local development, not as a project dependency. CI runs
 the project checks directly and neither installs nor runs Lefthook.
-No cloud integrations are installed.
+SonarQube Cloud analysis is configured in CI using secretless GitHub OIDC authentication.
 
 Optional development processes, in separate terminals, from the root. Backend
 commands intentionally fail until real secret values are supplied (see below):
@@ -475,19 +475,43 @@ workflow dependency lockfiles; no remote repository settings are changed here.
 ## CI
 
 `.github/workflows/ci.yml` runs for PRs targeting `main`, including synchronized
-updates, with read-only repository permissions, commit-locked actions, exact tools,
-lockfile-keyed caches and frozen installs. There are no path filters or failure
-bypasses. `backend-checks-and-build` runs every backend gate with PostgreSQL;
-`api-contract-check` regenerates both artifacts offline; `frontend-checks` runs
-format/lint/types/Fallow/tests; `frontend-build` needs **both** frontend checks
-and the contract job before building. Overall success requires all five CI jobs,
-including `actions-lock-check`.
+updates, and pushes to `main`, with read-only repository permissions by default,
+commit-locked actions, exact tools, lockfile-keyed caches and frozen installs.
+There are no path filters. `backend-checks-and-build` runs every backend gate with
+PostgreSQL; `api-contract-check` regenerates both artifacts offline;
+`frontend-checks` runs format/lint/types/Fallow/tests; `frontend-build` needs
+**both** frontend checks and the contract job before building. The original five
+jobs, including `actions-lock-check`, remain mandatory.
+
+The additional `SonarQube` job needs both backend and frontend checks and imports
+Python XML and frontend LCOV coverage artifacts into the combined
+[`stieglma_club-console`](https://sonarcloud.io/project/overview?id=stieglma_club-console)
+project. Only this job receives `id-token: write`. SonarQube Cloud's GitHub binding
+and organization-level Secretless analysis must be enabled; Automatic Analysis
+must be disabled. No stored `SONAR_TOKEN` secret is needed: the auth action obtains
+a short-lived project-scoped token and passes it only to the scanner. Analysis
+waits for the quality gate and fails the job if the gate fails. Require the
+`SonarQube` check in GitHub's `main` ruleset to enforce it before merging.
+
+Fork and Dependabot PRs skip the Sonar job because they cannot obtain the required
+OIDC permission; their normal checks and coverage generation still run. Never
+switch to `pull_request_target` to bypass that restriction. Account for these
+skipped analyses in your contribution/merge policy.
+
+`sonar-project.properties` separates application sources from tests and excludes
+the generated API client and Varlock module. Backend `poe test` produces
+`backend/coverage.xml` (branch coverage enabled); frontend `pnpm test` produces
+`frontend/coverage/lcov.info`, including untested source files. CI normalizes the
+Python report's source directory to `backend/src` for the repository-root scan;
+the LCOV reporter already emits repository-relative paths. Coverage files and
+scanner working files are ignored; CI artifacts expire after one day.
 
 `.github/workflows/zizmor.yml` runs on PRs, pushes to `main`, and manual dispatch.
 Its `zizmor` job uses the official `zizmorcore/zizmor-action` with pinned Zizmor
 1.33.1 and strict input collection. It runs online audits and uploads SARIF to
 GitHub code scanning (`advanced-security: true`). Only this job receives
-`security-events: write`; other jobs remain read-only. Ordinary `pull_request`
+`security-events: write`; SonarQube separately receives only the OIDC permission
+described above, and other jobs remain read-only. Ordinary `pull_request`
 code-scanning uploads are supported for fork PRs; never switch this workflow to
 `pull_request_target` or expose a personal token to contributor code. Push scans
 keep the default-branch alert baseline current. Local hooks retain blocking

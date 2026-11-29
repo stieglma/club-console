@@ -9,7 +9,13 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
-    include: ["src/**/*.test.tsx"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", ["lcov", { projectRoot: ".." }]],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test-setup.ts", "src/api/generated/**"],
+    },
   },
   fmt: { ignorePatterns: ["src/api/generated/**", "pnpm-lock.yaml", "node_modules/**", "dist/**"] },
   lint: { ignorePatterns: ["src/api/generated/**", "dist/**", "node_modules/**"] },
