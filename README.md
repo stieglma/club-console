@@ -480,14 +480,41 @@ lockfile-keyed caches and frozen installs. There are no path filters or failure
 bypasses. `backend-checks-and-build` runs every backend gate with PostgreSQL;
 `api-contract-check` regenerates both artifacts offline; `frontend-checks` runs
 format/lint/types/Fallow/tests; `frontend-build` needs **both** frontend checks
-and the contract job before building. The `zizmor` job uses the official
-`zizmorcore/zizmor-action` with pinned Zizmor 1.33.1 and strict input collection.
-It runs online audits with the read-only job token and fails on findings
-(`advanced-security: false`), rather than uploading SARIF or requiring write
-permissions. Local hooks run the offline subset of the same audits.
-Overall success requires all six jobs, including `actions-lock-check` and `zizmor`.
-Configure these six checks plus the independent `gitleaks` check from
-`.github/workflows/secrets.yml` as required in GitHub branch protection separately.
+and the contract job before building. Overall success requires all five CI jobs,
+including `actions-lock-check`.
+
+`.github/workflows/zizmor.yml` runs on PRs, pushes to `main`, and manual dispatch.
+Its `zizmor` job uses the official `zizmorcore/zizmor-action` with pinned Zizmor
+1.33.1 and strict input collection. It runs online audits and uploads SARIF to
+GitHub code scanning (`advanced-security: true`). Only this job receives
+`security-events: write`; other jobs remain read-only. Ordinary `pull_request`
+code-scanning uploads are supported for fork PRs; never switch this workflow to
+`pull_request_target` or expose a personal token to contributor code. Push scans
+keep the default-branch alert baseline current. Local hooks retain blocking
+offline audits.
+
+### Required merge protection (GitHub settings)
+
+A successful `zizmor` job means analysis/upload succeeded, **not that there are no
+findings**. Configure both status checks and code-scanning protection:
+
+1. Under Settings → Rules → Rulesets, create an **active branch ruleset** targeting
+   the default branch, separate from `enforce-prs`, with **no bypass actors**.
+   This lets the solo maintainer bypass review approval in `enforce-prs` without
+   also bypassing CI or security gates.
+2. Require these status checks after their first runs: `actions-lock-check`,
+   `backend-checks-and-build`, `api-contract-check`, `frontend-checks`,
+   `frontend-build`, `gitleaks`, and `zizmor`. Select GitHub Actions as the source
+   and require branches to be up to date before merging.
+3. Enable **Require code scanning results** and select **zizmor** after its first
+   SARIF upload. Set the security-alert threshold to **Low or higher** and the
+   other-alert threshold to **All alerts** for the strictest available policy.
+   This blocks qualifying new findings as well as missing/incomplete required
+   analysis; review any pre-existing default-branch alerts separately.
+4. Keep the ruleset active, not in evaluation mode. If a new tool cannot yet be
+   selected, let this PR's scan finish and refresh the settings; do not assume
+   requiring the job alone enforces findings. Remote rulesets are not configured
+   by committing these files.
 
 Stop the disposable local database from the root with
 `(cd backend && APP_ENV=test varlock run --inject vars -- docker compose down --volumes)`;
