@@ -499,29 +499,34 @@ current. `frontend-build` still needs **both** frontend checks and the contract
 job. Backend checks run every backend gate with PostgreSQL; frontend checks run
 format/lint/types/Fallow/tests. Secret detection remains unfiltered.
 
-Sonar analysis is independent per component:
-- `SonarQube backend` uses `stieglma_club-console_backend` and backend XML coverage.
-- `SonarQube frontend` uses `stieglma_club-console_frontend` and frontend LCOV coverage.
+Sonar analysis runs directly after the checks in each component's existing job:
+- `backend-checks-and-build` scans `stieglma_club-console_backend` using local XML coverage.
+- `frontend-checks` scans `stieglma_club-console_frontend` using local LCOV coverage.
 
-Each job needs only its component's checks, uses that component as its scanner
-base directory, and reads its own `sonar-project.properties`. Tests are in
+There are no separate Sonar jobs or coverage artifact uploads/downloads. Each
+component job checks out full Git history, uses its component as the scanner base
+directory, and reads its own `sonar-project.properties`. Tests are in
 `backend/tests` and `frontend/tests`; generated API client/Varlock code is
 excluded. Backend `poe test` produces `backend/coverage.xml` with branch coverage;
 frontend `pnpm test` produces `frontend/coverage/lcov.info`, including untested
 sources. Paths are component-relative, with no report rewriting or cross-run
 artifact reuse. If a component is unchanged, its entire Sonar analysis is skipped;
 the separate Sonar project retains its last analysis, not a partial replacement.
-Coverage/scanner files are ignored, and same-run artifacts expire after one day.
+Coverage/scanner files are ignored and remain local to the job. The frontend
+production build also waits for the frontend quality gate, since it depends on
+`frontend-checks`.
 
-Only Sonar jobs receive `id-token: write`. Both projects must be bound to this
-repository using Sonar's monorepo setup, organization-level Secretless analysis
+Only the two component checks jobs receive `id-token: write` (a job-scoped
+permission). Authentication runs immediately before each scan. Both projects must
+be bound to this repository using Sonar's monorepo setup, organization-level Secretless analysis
 must be enabled, and Automatic Analysis must be disabled. No stored `SONAR_TOKEN`
 is needed: each auth action obtains a short-lived token scoped to its explicit
 project key and passes it only to its scanner. Each scan waits for its quality
 gate and fails the job if the gate fails.
 
-Fork and Dependabot PRs skip Sonar jobs because OIDC permission is unavailable;
-their applicable normal checks and coverage generation still run. Never switch
+Fork and Dependabot PRs skip only the Sonar authentication/scan steps because
+OIDC permission is unavailable; their applicable normal checks and coverage
+generation still run. Never switch
 to `pull_request_target` to bypass that restriction. Account for these skipped
 analyses in your contribution/merge policy. The always-running `CI required`
 summary fails on failed/cancelled dependencies, including change detection, and
