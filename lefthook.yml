@@ -1,0 +1,37 @@
+min_version: 2.2.4
+# Lefthook is a globally installed local-development tool, not a CI dependency.
+lefthook: lefthook
+glob_matcher: doublestar
+
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      # No path/glob filter: inspect the index, even if the working copy is clean.
+      run: gitleaks git --pre-commit --staged --redact --ignore-gitleaks-allow
+    backend-static:
+      root: backend/
+      glob: backend/**
+      run: uv run --locked poe check-static
+    frontend-checks:
+      root: frontend/
+      glob: frontend/**
+      run: pnpm check
+    actions-lock:
+      glob: .github/workflows/**
+      run: gh actions-lock --verify-local --fail-on-warning
+    hook-config:
+      glob: lefthook.yml
+      run: lefthook validate
+
+# Always run both projects before pushing, including contract regeneration.
+# Integration/build checks stay here even when fast on this tiny scaffold.
+pre-push:
+  parallel: true
+  commands:
+    actions-lock:
+      run: gh actions-lock --verify --fail-on-warning
+    backend-checks-and-build:
+      run: cd backend && uv run --locked poe check
+    frontend-checks-and-build:
+      run: cd frontend && pnpm build

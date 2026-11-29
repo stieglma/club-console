@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  actions-lock-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --verify --fail-on-warning
+
+  backend-checks-and-build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+        env:
+          POSTGRES_DB: club_console
+          POSTGRES_USER: club_console
+          POSTGRES_PASSWORD: local-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U club_console -d club_console"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      POSTGRES_DB: club_console
+      POSTGRES_USER: club_console
+      POSTGRES_PASSWORD: local-only-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      UV_LOCKED: "true"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.10"
+          python-version: "3.14.10"
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - name: Install Varlock 1.25.0 (checksum-verified standalone)
+        run: |
+          install_dir=$(mktemp -d "$RUNNER_TEMP/varlock.XXXXXX")
+          trap 'rm -rf "$install_dir"' EXIT
+          archive="$install_dir/varlock-linux-x64.tar.gz"
+          curl -fsSL https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz -o "$archive"
+          # Update the pinned digest together with the release version.
+          printf '%s  %s\n' '46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073' "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$install_dir"
+          install -Dm755 "$install_dir/varlock" "$HOME/.local/bin/varlock"
+          install -Dm755 "$install_dir/varlock-local-encrypt" "$HOME/.local/bin/varlock-local-encrypt"
+          test "$("$HOME/.local/bin/varlock" --version)" = "1.25.0"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Validate and load public backend test configuration
+        uses: dmno-dev/varlock-action@v1.0.5
+        env:
+          APP_ENV: test
+        with:
+          working-directory: backend
+          output-format: env
+          show-summary: false
+          fail-on-error: true
+      - run: uv run --locked poe check
+
+  api-contract-check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      UV_LOCKED: "true"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.10"
+          python-version: "3.14.10"
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+        working-directory: backend
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.23.0"
+          package_json_file: frontend/package.json
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.13.1"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm api:check
+
+  frontend-checks:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.23.0"
+          package_json_file: frontend/package.json
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.13.1"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  frontend-build:
+    needs: [api-contract-check, frontend-checks]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.23.0"
+          package_json_file: frontend/package.json
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.13.1"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:production

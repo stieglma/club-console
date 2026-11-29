@@ -1,0 +1,14 @@
+# Single-project pnpm policy, not a cross-project workspace.
+engineStrict: true
+# 14 days, in minutes; apply to direct and transitive dependencies, including locks.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+trustLockfile: false
+# Keep plugin and test-runner types aligned with Vite+'s bundled toolchain.
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@1.6.0
+  vitest@*: 5.1.0
+permissions:
+  fallow:
+    skills: false

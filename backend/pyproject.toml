@@ -1,0 +1,94 @@
+[project]
+name = "club-console-backend"
+version = "0.1.0"
+description = "Club console API scaffold"
+requires-python = ">=3.14.10,<3.15"
+dependencies = [
+    "django>=5.2.19,<5.3",
+    "django-allauth[headless,mfa,socialaccount]==65.22.1",
+    "django-ninja==1.8.0",
+    "psycopg[binary]==3.3.9",
+    "uvicorn==0.54.0",
+]
+
+[build-system]
+requires = ["uv_build==0.13.8"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "django-types==0.24.0",
+    "poethepoet==0.49.0",
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "ruff==0.17.5",
+    "skylos==5.6.0",
+    "ty==0.0.104",
+    "uv-build==0.13.8",
+]
+
+[tool.uv]
+required-version = "==0.13.10"
+# Rolling release-age floor for direct and transitive package resolution.
+exclude-newer = "14 days"
+
+# uv runs executables; Poe supplies package.json-style named task sequences.
+[tool.poe.env]
+UV_LOCKED = "true"
+APP_ENV = "test"
+DJANGO_SETTINGS_MODULE = "club_console_backend.test_settings"
+
+[tool.poe.tasks]
+format-check = { cmd = "ruff format --check ." }
+lint = { cmd = "ruff check ." }
+typecheck = { cmd = "ty check" }
+deadcode = { cmd = "skylos . --strict" }
+varlock-version = { shell = 'test "$(varlock --version)" = "1.25.0"' }
+env-check = { sequence = ["varlock-version", { cmd = "varlock load --agent" }] }
+env-codegen = { sequence = ["varlock-version", { cmd = "varlock codegen" }], help = "Regenerate the typed Python module without resolving secrets" }
+django-check = { cmd = "python manage.py check" }
+migration-check = { cmd = "python manage.py makemigrations --check --dry-run" }
+test = { cmd = "pytest" }
+package-build = { cmd = "uv build" }
+
+[tool.poe.tasks.check-static]
+help = "Fast local static gates; no database or secrets required"
+sequence = ["env-check", "format-check", "lint", "typecheck", "deadcode"]
+
+[tool.poe.tasks.check-gates]
+help = "Gate sequence; use check to include Varlock validation"
+sequence = ["check-static", "django-check", "migration-check", "test", "package-build"]
+
+[tool.poe.tasks.check]
+help = "Validate test environment, run all backend gates, and build"
+sequence = [
+    "varlock-version",
+    { cmd = "varlock run -- uv run --locked poe check-gates" },
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "club_console_backend.test_settings"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+# Keep Varlock's pinned generated output byte-for-byte; ty still checks it.
+extend-exclude = ["src/club_console_backend/env.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+# Django-generated help strings are kept verbatim.
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E501"]
+
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.skylos]
+exclude = [".venv", "dist", "__pycache__"]
+
+[[tool.skylos.dead_code.entrypoints]]
+name = "User"
+path = "**/accounts/models.py"
+reason = "Loaded by Django via AUTH_USER_MODEL = accounts.User"

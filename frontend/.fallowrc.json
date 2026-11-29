@@ -1,0 +1,16 @@
+{
+  "$schema": "https://fallow.tools/schema.json",
+  "supportEntry": [
+    "src/**/*.test.tsx",
+    "src/test-setup.ts",
+    "vite.config.ts",
+    "openapi-ts.config.ts",
+    "scripts/*.mjs"
+  ],
+  "ignorePatterns": ["src/api/generated/**"],
+  "ignoreDependencies": ["zustand", "zod"],
+  "rules": {
+    "unused-dev-dependencies": "error",
+    "unused-optional-dependencies": "error"
+  }
+}

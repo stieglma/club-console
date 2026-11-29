@@ -1,0 +1,52 @@
+{
+  "name": "club-console-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "lint": "vp lint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "deadcode": "fallow dead-code --fail-on-issues",
+    "test": "vp test run",
+    "api:update": "node scripts/api-contract.mjs update",
+    "api:check": "node scripts/api-contract.mjs check",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm deadcode && pnpm test",
+    "build:production": "vp build",
+    "build": "pnpm check && pnpm api:check && pnpm build:production"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/geist": "5.3.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "shadcn": "4.23.0",
+    "tailwind-merge": "3.7.0",
+    "tw-animate-css": "1.4.0",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "fallow": "3.43.1",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite-plus": "1.6.0"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "packageManager": "pnpm@12.23.0"
+}
