@@ -334,15 +334,17 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 ### Secret scanning
 
 Gitleaks is a globally installed machine tool, not a backend/frontend dependency.
-The pre-commit gate scans the index. `.github/workflows/secrets.yml` uses
-commit-locked `gitleaks/gitleaks-action@v3.0.0` with scanner version **8.30.1**,
-full-depth checkout, and read-only permissions. It scans event commit ranges on
+The pre-commit gate scans the index. `.github/workflows/security.yml` uses
+commit-locked `gitleaks/gitleaks-action@v3.0.0` with scanner version **8.30.1**
+and full-depth checkout. The shared security job also has `security-events: write`
+for Zizmor's SARIF upload; other repository access remains read-only. It scans event commit ranges on
 pushes/PRs and full fetched history on manual runs, without language/path filters.
 The action handles installation; there is no repository installer. PR comments
 and SARIF artifact uploads are disabled. This personally owned repository needs
 no action license key; organization-owned repositories require `GITLEAKS_LICENSE`.
 Only GitHub's automatic job token is used, not application credentials.
-Require the `gitleaks` check in branch protection as well as the project checks.
+The required `Workflow security required` check includes Gitleaks; no standalone
+`gitleaks` check is emitted.
 Scanner output is redacted. Local hook/publication scans disable inline
 `gitleaks:allow` bypasses; the action uses its upstream scanner defaults.
 
@@ -465,9 +467,9 @@ gh actions-lock --verify --fail-on-warning
 
 `gh actions-lock --verify-local --fail-on-warning` is the fast, offline pre-commit
 coverage check; it does not prove upstream provenance. Pre-push runs online
-`--verify --fail-on-warning` too (requires authenticated `gh`). The independent CI
-`actions-lock-check` job runs the online verification action with the read-only
-job token; it fails on mismatches or warnings and never fixes/commits files.
+`--verify --fail-on-warning` too (requires authenticated `gh`). The shared
+security job conditionally runs the online verification action for workflow/local
+action/lockfile changes; it fails on mismatches or warnings and never fixes/commits files.
 A bot PR that doesn't update `actions.lock` must have its lock regenerated and
 reviewed before merge. Consider enabling GitHub's repository setting to require
 workflow dependency lockfiles; no remote repository settings are changed here.
@@ -495,13 +497,15 @@ Workflows themselves are not path-filtered, so stable required checks always run
 Backend changes run the API contract check even if `api/openapi.json` was not
 updated, catching stale contracts/generated clients. Backend-only changes do not
 build the frontend: the contract check proves the committed API/client remain
-current. `frontend-build` still needs **both** frontend checks and the contract
-job. Backend checks run every backend gate with PostgreSQL; frontend checks run
-format/lint/types/Fallow/tests. Secret detection remains unfiltered.
+current. A single `frontend-checks-and-build` job verifies the API contract first,
+then conditionally runs frontend format/lint/types/Fallow/tests, the production
+build, and Sonar. On backend-only changes it runs only the contract verification
+and its prerequisite setup. Backend checks run every backend gate with PostgreSQL.
+Secret detection remains unfiltered.
 
 Sonar analysis runs directly after the checks in each component's existing job:
 - `backend-checks-and-build` scans `stieglma_club-console_backend` using local XML coverage.
-- `frontend-checks` scans `stieglma_club-console_frontend` using local LCOV coverage.
+- `frontend-checks-and-build` scans `stieglma_club-console_frontend` using local LCOV coverage.
 
 There are no separate Sonar jobs or coverage artifact uploads/downloads. Each
 component job checks out full Git history, uses its component as the scanner base
@@ -512,9 +516,9 @@ frontend `pnpm test` produces `frontend/coverage/lcov.info`, including untested
 sources. Paths are component-relative, with no report rewriting or cross-run
 artifact reuse. If a component is unchanged, its entire Sonar analysis is skipped;
 the separate Sonar project retains its last analysis, not a partial replacement.
-Coverage/scanner files are ignored and remain local to the job. The frontend
-production build also waits for the frontend quality gate, since it depends on
-`frontend-checks`.
+Coverage/scanner files are ignored and remain local to the job. Frontend checks,
+contract verification, the production build, and the quality gate share one job;
+a failure in any of them fails that job.
 
 Only the two component checks jobs receive `id-token: write` (a job-scoped
 permission). Authentication runs immediately before each scan. Both projects must
@@ -533,14 +537,18 @@ summary fails on failed/cancelled dependencies, including change detection, and
 accepts intentional skips. Require it in GitHub instead of the old combined
 `SonarQube` check or individual conditional checks.
 
-`.github/workflows/zizmor.yml` runs on PRs, pushes to `main`, and manual dispatch.
-Its change detector uses the same selector; `zizmor` runs only for relevant
-workflow/configuration changes (or manual dispatch). The always-running
-`Workflow security required` summary also fails if detection fails. Its `zizmor`
-job uses the official `zizmorcore/zizmor-action` with pinned Zizmor
-1.33.1 and strict input collection. It runs online audits and uploads SARIF to
-GitHub code scanning (`advanced-security: true`). Only this job receives
-`security-events: write`; SonarQube separately receives only the OIDC permission
+`.github/workflows/security.yml` runs on every PR/push and manual dispatch, with
+one stable `Workflow security required` job. Gitleaks always runs. The same
+change selector conditionally enables Actions lock verification and Zizmor for
+relevant workflow/configuration changes (all enabled on manual dispatch).
+Zizmor push uploads remain restricted to `main`. Detection errors fail the job.
+Independent audits continue after earlier failures without masking those failures;
+there is no separate change-detector or security-summary job.
+
+Zizmor uses the official `zizmorcore/zizmor-action` with pinned Zizmor 1.33.1 and
+strict input collection. It runs online audits and uploads SARIF to GitHub code
+scanning (`advanced-security: true`). Only the shared security job receives
+`security-events: write`; component jobs separately receive the OIDC permission
 described above, and other jobs remain read-only. Ordinary `pull_request`
 code-scanning uploads are supported for fork PRs; never switch this workflow to
 `pull_request_target` or expose a personal token to contributor code. Push scans
@@ -549,16 +557,16 @@ offline audits.
 
 ### Required merge protection (GitHub settings)
 
-A successful `zizmor` job means analysis/upload succeeded, **not that there are no
-findings**. Configure both status checks and code-scanning protection:
+A successful security job means its applicable tools succeeded, **not that Zizmor
+reported no findings**. Configure both status checks and code-scanning protection:
 
 1. Under Settings → Rules → Rulesets, create an **active branch ruleset** targeting
    the default branch, separate from `enforce-prs`, with **no bypass actors**.
    This lets the solo maintainer bypass review approval in `enforce-prs` without
    also bypassing CI or security gates.
 2. Require these status checks after their first runs: `CI required`,
-   `Workflow security required`, and `gitleaks`. Remove the previous combined
-   `SonarQube` requirement. Select GitHub Actions as the source and require branches
+   and `Workflow security required`. Remove the standalone `gitleaks` and old
+   `SonarQube` requirements. Select GitHub Actions as the source and require branches
    to be up to date before merging.
 3. Enable **Require code scanning results** and select **zizmor** after its first
    SARIF upload. Set the security-alert threshold to **Low or higher** and the

@@ -17,7 +17,6 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       contract: ${{ steps.filter.outputs.contract }}
-      actions: ${{ steps.filter.outputs.actions }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -28,18 +27,6 @@ jobs:
       - name: Select affected jobs
         id: filter
         run: python3 scripts/ci_changes.py
-
-  actions-lock-check:
-    needs: changes
-    if: needs.changes.outputs.actions == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: github/gh-actions-lock@verify/v0.5.1
-        with:
-          args: --verify --fail-on-warning
 
   backend-checks-and-build:
     needs: changes
@@ -134,10 +121,14 @@ jobs:
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
             -Dsonar.qualitygate.wait=true
 
-  api-contract-check:
+  frontend-checks-and-build:
     needs: changes
+    # Backend-only changes still need API contract verification.
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: frontend
@@ -146,6 +137,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.3.3
         with:
@@ -167,41 +159,21 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm api:check
-
-  frontend-checks:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      id-token: write
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          version: "12.23.0"
-          package_json_file: frontend/package.json
-          run_install: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "26.13.1"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - name: Verify API contract and generated client
+        run: pnpm api:check
+      - name: Run frontend checks and tests
+        if: needs.changes.outputs.frontend == 'true'
+        run: pnpm check
+      - name: Build frontend
+        if: needs.changes.outputs.frontend == 'true'
+        run: pnpm build:production
       # Fork and Dependabot PRs still run checks, but cannot authenticate via OIDC.
       - name: Authenticate to SonarQube Cloud via OIDC
         if: >-
-          github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository &&
-           github.actor != 'dependabot[bot]')
+          needs.changes.outputs.frontend == 'true' &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]'))
         uses: SonarSource/sonarqube-auth-action@v1.0.1
         id: auth
         with:
@@ -209,9 +181,10 @@ jobs:
           export-env: false
       - name: Scan and wait for quality gate
         if: >-
-          github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository &&
-           github.actor != 'dependabot[bot]')
+          needs.changes.outputs.frontend == 'true' &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]'))
         uses: SonarSource/sonarqube-scan-action@v8.5.0
         env:
           SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
@@ -222,39 +195,13 @@ jobs:
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
             -Dsonar.qualitygate.wait=true
 
-  frontend-build:
-    needs: [api-contract-check, frontend-checks]
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          version: "12.23.0"
-          package_json_file: frontend/package.json
-          run_install: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "26.13.1"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:production
-
   required:
     name: CI required
     if: always()
     needs:
       - changes
-      - actions-lock-check
       - backend-checks-and-build
-      - api-contract-check
-      - frontend-checks
-      - frontend-build
+      - frontend-checks-and-build
     runs-on: ubuntu-24.04
     steps:
       - name: Require successful applicable jobs

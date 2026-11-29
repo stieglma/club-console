@@ -38,7 +38,7 @@ class ChangeSelectionTests(unittest.TestCase):
             self.assertTrue(all(ci_changes.classify([path]).values()))
 
     def test_security_workflow_does_not_build_applications(self):
-        result = ci_changes.classify([".github/workflows/zizmor.yml"])
+        result = ci_changes.classify([".github/workflows/security.yml"])
         self.assertTrue(result["actions"])
         self.assertTrue(result["zizmor"])
         self.assertFalse(result["backend"])
