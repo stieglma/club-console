@@ -28,6 +28,28 @@ jobs:
         id: filter
         run: python3 scripts/ci_changes.py
 
+  markdown:
+    name: Markdown lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.23.0"
+          package_json_file: docs/package.json
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.13.1"
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - name: Install locked Markdown tooling
+        run: pnpm --dir docs install --frozen-lockfile
+      - name: Lint repository Markdown
+        run: pnpm --dir docs lint
+
   backend-checks-and-build:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
@@ -200,6 +222,7 @@ jobs:
     if: always()
     needs:
       - changes
+      - markdown
       - backend-checks-and-build
       - frontend-checks-and-build
     runs-on: ubuntu-24.04

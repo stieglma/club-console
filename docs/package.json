@@ -1,0 +1,14 @@
+{
+  "name": "club-console-docs",
+  "private": true,
+  "scripts": {
+    "lint": "cd .. && markdownlint-cli2"
+  },
+  "devDependencies": {
+    "markdownlint-cli2": "0.20.0"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

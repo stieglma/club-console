@@ -17,7 +17,16 @@ SPEC.loader.exec_module(ci_changes)
 
 class ChangeSelectionTests(unittest.TestCase):
     def test_docs_skip_expensive_jobs(self):
-        self.assertFalse(any(ci_changes.classify(["README.md"]).values()))
+        for path in [
+            "docs/README.md",
+            "docs/development.md",
+            "docs/package.json",
+            "docs/pnpm-lock.yaml",
+            "AGENTS.md",
+            ".markdownlint-cli2.jsonc",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(any(ci_changes.classify([path]).values()))
 
     def test_backend_also_checks_contract(self):
         result = ci_changes.classify(["backend/src/api.py"])
