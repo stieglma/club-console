@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  zizmor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit GitHub Actions workflows
+        uses: zizmorcore/zizmor-action@v0.9.2
+        with:
+          version: "1.33.1"
+          inputs: .github/workflows
+          strict-collection: true
+          # Fail the check on findings; no SARIF upload or write token needed.
+          advanced-security: false
+
   actions-lock-check:
     runs-on: ubuntu-24.04
     steps:

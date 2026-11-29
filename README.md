@@ -72,6 +72,8 @@ npm install --global pnpm@12.23.0 lefthook@2.2.4
 # Install GitHub CLI separately; authenticate with gh auth login for online locking.
 gh extension install github/gh-actions-lock --pin v0.5.1
 curl -LsSf https://astral.sh/uv/0.13.10/install.sh | sh
+# Globally isolated CLI, not a backend/frontend dependency.
+uv tool install zizmor==1.33.1
 curl -fsSL https://varlock.dev/install.sh -o /tmp/install-varlock.sh
 sh /tmp/install-varlock.sh --version=1.25.0 --dir="$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
@@ -271,8 +273,10 @@ is not part of CI or either project's aggregate checks.
   (`gitleaks git --pre-commit --staged --redact --ignore-gitleaks-allow`), with no
   language/path filter. This reads the index, not just working-tree files;
   missing Gitleaks or a finding fails the hook. For staged `.github/workflows/**`
-  changes, check action-lock
-  coverage offline with `gh actions-lock --verify-local --fail-on-warning`.
+  changes, run `zizmor --offline --strict-collection .github/workflows` and check
+  action-lock coverage offline with `gh actions-lock --verify-local --fail-on-warning`.
+  Zizmor 1.33.1 is installed globally via uv; findings or invalid workflow inputs
+  fail the hook. Offline auditing keeps pre-commit fast and independent of tokens.
   For staged `backend/**` changes, run Ruff format/lint, ty,
   Skylos and Varlock's public test-profile validation. For staged `frontend/**`
   changes, run format/lint/strict types/Fallow and the fast unit test. Changes to
@@ -476,9 +480,13 @@ lockfile-keyed caches and frozen installs. There are no path filters or failure
 bypasses. `backend-checks-and-build` runs every backend gate with PostgreSQL;
 `api-contract-check` regenerates both artifacts offline; `frontend-checks` runs
 format/lint/types/Fallow/tests; `frontend-build` needs **both** frontend checks
-and the contract job before building. Overall success requires all five jobs,
-including `actions-lock-check`.
-Configure these five checks plus the independent `gitleaks` check from
+and the contract job before building. The `zizmor` job uses the official
+`zizmorcore/zizmor-action` with pinned Zizmor 1.33.1 and strict input collection.
+It runs online audits with the read-only job token and fails on findings
+(`advanced-security: false`), rather than uploading SARIF or requiring write
+permissions. Local hooks run the offline subset of the same audits.
+Overall success requires all six jobs, including `actions-lock-check` and `zizmor`.
+Configure these six checks plus the independent `gitleaks` check from
 `.github/workflows/secrets.yml` as required in GitHub branch protection separately.
 
 Stop the disposable local database from the root with

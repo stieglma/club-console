@@ -17,6 +17,9 @@ pre-commit:
       root: frontend/
       glob: frontend/**
       run: pnpm check
+    zizmor:
+      glob: .github/workflows/**
+      run: zizmor --offline --strict-collection .github/workflows
     actions-lock:
       glob: .github/workflows/**
       run: gh actions-lock --verify-local --fail-on-warning
