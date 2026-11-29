@@ -499,7 +499,9 @@ switch to `pull_request_target` to bypass that restriction. Account for these
 skipped analyses in your contribution/merge policy.
 
 `sonar-project.properties` separates application sources from tests and excludes
-the generated API client and Varlock module. Backend `poe test` produces
+the generated API client and Varlock module. Frontend tests and their shared
+setup live in `frontend/tests`, separate from application code in `frontend/src`;
+backend tests similarly live in `backend/tests`. Backend `poe test` produces
 `backend/coverage.xml` (branch coverage enabled); frontend `pnpm test` produces
 `frontend/coverage/lcov.info`, including untested source files. CI normalizes the
 Python report's source directory to `backend/src` for the repository-root scan;

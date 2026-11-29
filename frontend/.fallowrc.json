@@ -1,8 +1,8 @@
 {
   "$schema": "https://fallow.tools/schema.json",
   "supportEntry": [
-    "src/**/*.test.tsx",
-    "src/test-setup.ts",
+    "tests/**/*.test.{ts,tsx}",
+    "tests/test-setup.ts",
     "vite.config.ts",
     "openapi-ts.config.ts",
     "scripts/*.mjs"

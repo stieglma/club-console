@@ -8,13 +8,13 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     environment: "jsdom",
-    setupFiles: ["./src/test-setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./tests/test-setup.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", ["lcov", { projectRoot: ".." }]],
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/test-setup.ts", "src/api/generated/**"],
+      exclude: ["src/api/generated/**"],
     },
   },
   fmt: { ignorePatterns: ["src/api/generated/**", "pnpm-lock.yaml", "node_modules/**", "dist/**"] },
