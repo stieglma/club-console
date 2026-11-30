@@ -40,7 +40,38 @@ def classify(paths: list[str]) -> dict[str, bool]:
         path.lower().endswith(".md") or path == ".markdownlint-cli2.jsonc"
         for path in paths
     )
+    e2e = any(
+        path.startswith(
+            (
+                "frontend/e2e/",
+                "frontend/scripts/e2e",
+                ".github/actions/",
+                ".lefthook/pre-push/",
+            )
+        )
+        or path
+        in {
+            "frontend/playwright.config.ts",
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml",
+            "frontend/pnpm-workspace.yaml",
+            "backend/pyproject.toml",
+            "backend/uv.lock",
+            ".github/workflows/ci.yml",
+            ".github/workflows/e2e-manual.yml",
+            "scripts/ci_changes.py",
+            "scripts/ci_required.py",
+            "scripts/pre_push.py",
+            "scripts/tests/test_ci_changes.py",
+            "scripts/tests/test_ci_required.py",
+            "scripts/tests/test_e2e_manual.py",
+            "scripts/tests/test_pre_push.py",
+            "lefthook.yml",
+        }
+        for path in paths
+    )
     return {
+        "e2e": e2e,
         "markdown": markdown,
         "backend": backend,
         "frontend": frontend,
@@ -77,7 +108,8 @@ def main() -> None:
     paths = changed_paths(event, os.environ["GITHUB_EVENT_NAME"])
     selected = (
         dict.fromkeys(
-            ["backend", "frontend", "contract", "markdown", "actions", "zizmor"], True
+            ["backend", "frontend", "contract", "markdown", "actions", "zizmor", "e2e"],
+            True,
         )
         if paths is None
         else classify(paths)

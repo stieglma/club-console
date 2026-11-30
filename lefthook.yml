@@ -33,15 +33,11 @@ pre-commit:
       glob: lefthook.yml
       run: lefthook validate
 
-# Run only checks not already covered by pre-commit.
-# CI independently runs the complete gates.
+# A script (not a command) avoids Lefthook's implicit current-branch push-file
+# filter. One stdin consumer receives ALL refs, including deletions/other tips.
+# The orchestrator serializes independent gates before one E2E assembly.
 pre-push:
-  parallel: true
-  commands:
-    actions-lock:
-      # Online provenance verification, unlike pre-commit's offline coverage check.
-      run: gh actions-lock --verify --fail-on-warning
-    backend-integration-and-build:
-      run: cd backend && uv run --locked poe check-integration
-    frontend-contract-and-build:
-      run: cd frontend && pnpm api:check && pnpm build:production
+  scripts:
+    verified-push:
+      runner: sh
+      use_stdin: true

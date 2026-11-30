@@ -123,21 +123,22 @@ Stop the server before assembling, then restart it. Keep backend source and
 frontend output on the same revision; restore both together when rolling back.
 API-only development and schema generation do not require assembly.
 
-### Local production browser smoke
+### Isolated production browser journeys
 
-With the disposable PostgreSQL service running and license cache refreshed:
+The Playwright suite builds and assembles the real app, provisions its own
+PostgreSQL container on a dynamically assigned port, migrates it, and serves
+Django/Uvicorn. No Compose database is needed; an existing preview database on
+5432 is left untouched. With Docker running and the license cache refreshed:
 
 ```sh
 (cd frontend && pnpm exec playwright install chromium)
 # On Linux hosts missing browser system libraries, provision them explicitly:
 (cd frontend && pnpm exec playwright install-deps chromium)
-(cd frontend && pnpm smoke)
+(cd frontend && pnpm e2e)
 ```
 
-This POSIX-local test builds the app and runs Chromium against real Uvicorn,
-using disposable PostgreSQL fixtures on port 5432. It stops its server on exit.
-Diagnostics are saved under `frontend/test-results/`. Never run it against real
-data. Unit tests do not require a browser.
+`pnpm smoke` remains an alias. See [the E2E strategy](testing.md) for the initial
+journeys, diagnostics, strict pre-push revision policy, and manual PR dispatch.
 
 ## Backend environment
 
@@ -221,12 +222,15 @@ validation. The Markdown hook checks all repository Markdown when Markdown or
 its configuration changes, rather than only individual staged files.
 Hooks do not auto-stage or apply fixes.
 
-Pre-push runs only the additional checks: backend Django/migration checks,
-PostgreSQL tests and package build; API contract verification and the frontend
-production build; and online workflow-lock provenance verification. It does not
-repeat pre-commit's static checks, frontend tests, Markdown lint, or offline
-workflow audits. PostgreSQL and authenticated `gh` access are required.
-CI independently runs the full applicable gates.
+Pre-push preserves backend Django/migration checks, PostgreSQL tests and package
+build, API contract verification and the frontend production build, and online
+workflow-lock provenance verification. It then runs isolated production E2E once
+for non-documentation outgoing changes. These gates are serial: API regeneration,
+notice generation, frontend build and E2E assembly cannot race in the hook.
+E2E assembly currently includes the full frontend build/check sequence.
+PostgreSQL for backend integration, authenticated `gh`, Docker and Chromium are
+required. Missing tools fail rather than skip. CI independently runs its selected
+gates; see [testing and strict ref constraints](testing.md).
 
 Run the backend push-only checks with
 `(cd backend && uv run --locked poe check-integration)` and frontend push-only
@@ -236,16 +240,19 @@ To run hooks manually:
 
 ```sh
 lefthook run pre-commit --force
-lefthook run pre-push --force
+# Pre-push needs Git's real full ref-update stream; invoke it through git push.
+# Use the component commands above for manual integration/build checks.
 ```
 
 CI uses `scripts/ci_changes.py` to select affected application jobs. Backend
 changes also verify the API contract; frontend/API changes run frontend gates.
-Changes to CI or the selector select all jobs. Markdown has a separate job
+Changes to the main CI workflow or selector select all jobs. Markdown has a separate job
 included in `CI required`, selected when Markdown files or the lint configuration
 change (including deleted/renamed files). When selected, it lints all repository
 Markdown. Unrelated application-only changes skip it; documentation-only PRs
-are checked without application builds. Secret scanning remains unfiltered in
+are checked without application builds. E2E is automatically selected only for
+[the listed test-infrastructure paths](testing.md#automatic-ci-selection), not
+ordinary application-only PRs. Secret scanning remains unfiltered in
 `Workflow security required`.
 
 ## API contract

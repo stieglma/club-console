@@ -5,7 +5,9 @@
     "tests/test-setup.ts",
     "vite.config.ts",
     "openapi-ts.config.ts",
-    "scripts/*.mjs"
+    "scripts/*.mjs",
+    "e2e/**/*.spec.ts",
+    "playwright.config.ts"
   ],
   "ignorePatterns": ["src/api/generated/**"],
   "ignoreDependencies": ["zustand", "zod"],

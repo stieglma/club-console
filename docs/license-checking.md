@@ -44,6 +44,24 @@ When updating dependencies or tools:
 - Check account entitlements separately. The Gitleaks Action approval is limited
   to the reviewed personal-account repository; organization transfer needs review.
 
+### Testcontainers metadata reviews
+
+Testcontainers is development-only tooling. Its mature pinned 12.2.1 release
+introduces three packages with legacy npm `licenses` arrays but no `license`
+field. The version-scoped declarations in `.github/license-policy.json` bind the
+empty declaration digest to reviewed installed files:
+
+- `ssh2@1.17.0/LICENSE` and `buildcheck@0.0.7/LICENSE`: Brian White MIT text,
+  consistent with the version-specific npm metadata/upstream mscdex repositories.
+- `cpu-features@0.0.10/LICENSE`: Brian White MIT; its bundled
+  `deps/cpu_features/LICENSE` also contains Apache-2.0 and the Android
+  `ndk_compat` BSD-2-Clause terms. The correction retains all three with `AND`.
+  The generated full SBOM preserves both original files, including bundled terms.
+
+These are exact-version metadata corrections, not general acceptance of empty
+licenses or clearance for redistribution. Optional native npm build scripts
+remain unapproved; ordinary local Docker E2E does not need them.
+
 ## CI and delivered notices
 
 The required license job installs both frozen environments, runs pinned
