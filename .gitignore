@@ -73,6 +73,9 @@ id_ecdsa.*
 id_ed25519
 id_ed25519.*
 
+# Local agent plans and scratch work are not repository documentation.
+/.agents/tmp/
+
 # Local-only holding areas; do not broadly ignore JSON/CSV/docs/images.
 /local-private/
 /support-exports/
