@@ -8,7 +8,16 @@ from pathlib import Path
 
 def classify(paths: list[str]) -> dict[str, bool]:
     shared = any(
-        path in {".github/workflows/ci.yml", "scripts/ci_changes.py"}
+        path
+        in {
+            ".github/workflows/ci.yml",
+            "scripts/ci_changes.py",
+            "scripts/check_licenses.py",
+            "scripts/build_license_notices.py",
+            "scripts/license_sbom.py",
+            ".github/license-policy.json",
+            ".github/syft.yml",
+        }
         or path.startswith(("scripts/tests/", ".github/actions/"))
         for path in paths
     )

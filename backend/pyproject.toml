@@ -22,6 +22,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.0.0",
     "pytest-django==4.14.0",
+    "pyyaml==6.0.3",
     "ruff==0.17.5",
     "skylos==5.6.0",
     "ty==0.0.104",
@@ -50,7 +51,9 @@ env-codegen = { sequence = ["varlock-version", { cmd = "varlock codegen" }], hel
 django-check = { cmd = "python manage.py check" }
 migration-check = { cmd = "python manage.py makemigrations --check --dry-run" }
 test = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml" }
-package-build = { cmd = "uv build" }
+license-notices = { cmd = "python ../scripts/build_license_notices.py backend", help = "Bundle dependency license texts and notices in the backend package" }
+package-build = { sequence = ["license-notices", { cmd = "uv build" }, { cmd = "python ../scripts/build_license_notices.py backend --verify-packages" }] }
+licenses = { cmd = "python ../scripts/check_licenses.py", help = "Check production and tooling license policy offline" }
 
 [tool.poe.tasks.check-static]
 help = "Fast local static gates; no database or secrets required"

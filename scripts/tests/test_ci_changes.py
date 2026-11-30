@@ -61,6 +61,20 @@ class ChangeSelectionTests(unittest.TestCase):
         for path in [".github/workflows/ci.yml", "scripts/ci_changes.py"]:
             self.assertTrue(all(ci_changes.classify([path]).values()))
 
+    def test_license_pipeline_changes_rebuild_both_artifact_types(self):
+        for path in [
+            "scripts/check_licenses.py",
+            "scripts/build_license_notices.py",
+            "scripts/license_sbom.py",
+            ".github/license-policy.json",
+            ".github/syft.yml",
+        ]:
+            with self.subTest(path=path):
+                selected = ci_changes.classify([path])
+                self.assertTrue(selected["backend"])
+                self.assertTrue(selected["frontend"])
+                self.assertTrue(selected["contract"])
+
     def test_security_workflow_does_not_build_applications(self):
         result = ci_changes.classify([".github/workflows/security.yml"])
         self.assertTrue(result["actions"])

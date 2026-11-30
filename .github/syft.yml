@@ -1,0 +1,22 @@
+# Syft 1.57.1: declared, universal dependency inventory, not a native-binary audit.
+check-for-app-update: false
+default-catalogers:
+  - python-package-cataloger
+  - javascript-lock-cataloger
+  - github-actions-usage-cataloger
+  - github-action-workflow-usage-cataloger
+select-catalogers:
+  - -file
+license:
+  content: all
+# Installed artifact license/notice files are attached by the enrichment step.
+# Do not scan secrets, caches, build outputs, or the generated notice bundles.
+exclude:
+  - '**/.git/**'
+  - '**/.cache/**'
+  - '**/.env*'
+  - '**/.venv/**'
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/_third_party_notices/**'
+  - '**/public/third-party/**'

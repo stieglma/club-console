@@ -18,6 +18,7 @@ __pycache__/
 .vite/
 .vite-plus/
 .vp/
+# Includes the generated shared SBOM at .cache/licenses/sbom.cdx.json.
 .cache/
 dist/
 build/
@@ -29,6 +30,9 @@ htmlcov/
 *.tsbuildinfo
 test-results/
 playwright-report/
+# Dependency notices are regenerated from frozen installed artifacts during builds.
+/backend/src/club_console_backend/_third_party_notices/
+/frontend/public/third-party/
 .DS_Store
 lefthook-local.yml
 lefthook-local.yaml

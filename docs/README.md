@@ -82,3 +82,5 @@ The license text controls these permissions.
 For a separate commercial license, contact
 [@stieglma](https://github.com/stieglma). Dependencies retain their own licenses.
 See [contribution terms](CONTRIBUTING.md#contribution-terms) before submitting code.
+Dependency changes must satisfy the [license-policy gate](license-checking.md);
+passing its metadata check is not a certification of release compliance.
