@@ -1,6 +1,5 @@
 """One-revision frontend delivery; never builds or discovers files per request."""
 
-import re
 from pathlib import Path
 
 from asgiref.typing import (
@@ -9,10 +8,10 @@ from asgiref.typing import (
     ASGISendCallable,
     Scope,
 )
-from blacknoise import BlackNoise
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponse
+from servestatic import ServeStaticASGI
 
 FRONTEND_BUILD_DIR = Path(__file__).resolve().parents[2] / "build" / "frontend"
 RESERVED_PREFIXES = {
@@ -24,7 +23,7 @@ RESERVED_PREFIXES = {
     "assets",
     "third-party",
 }
-FINGERPRINT = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8,}\.[^/]+$")
+FINGERPRINT = r"^/assets/[^/]+-[A-Za-z0-9_-]{8,}\.[^/]+$"
 
 
 def invalid_path(path: str) -> bool:
@@ -57,9 +56,9 @@ def assemble_application(application: ASGI3Application) -> ASGI3Application:
         raise ImproperlyConfigured(
             "Frontend build missing. Run uv run --locked poe assemble before serving."
         )
-    static = BlackNoise(application, immutable_file_test=FINGERPRINT.fullmatch)
-    static.add(FRONTEND_BUILD_DIR / "assets", "/assets/")
-    static.add(FRONTEND_BUILD_DIR / "third-party", "/third-party/")
+    static = ServeStaticASGI(application, immutable_file_test=FINGERPRINT)
+    static.add_files(FRONTEND_BUILD_DIR / "assets", "/assets/")
+    static.add_files(FRONTEND_BUILD_DIR / "third-party", "/third-party/")
 
     async def delivery(
         scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable

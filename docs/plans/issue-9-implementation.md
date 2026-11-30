@@ -7,9 +7,11 @@ independent Django and React projects. This plan records the owner's decisions.
 Authentication flows, deployment infrastructure, containers, release archives,
 and CI browser gating are out of scope.
 
-- Use BlackNoise inside the existing Uvicorn/ASGI process for production static
-  serving, after verifying the pinned dependency's compatibility and maintenance.
-  Do not silently substitute another serving architecture if it is unsuitable.
+- Use ServeStatic 4.4.1's native `ServeStaticASGI` inside the existing
+  Uvicorn/ASGI process for production static serving. The owner explicitly
+  approved this switch, superseding the original BlackNoise 1.2.0 choice.
+  Preserve the serving architecture; do not silently substitute a WSGI bridge
+  or another serving design if it is unsuitable.
 - Keep running the application simple: documented `uv run --locked poe ...`
   commands for explicit assembly and serving. No Node process in production.
 - Build the frontend once into a backend-owned assembled build directory, keeping
@@ -30,11 +32,31 @@ and CI browser gating are out of scope.
 ### 1. Dependencies and serving design
 
 Inspect the pinned Django Ninja, allauth, generator and runtime APIs before
-coding. Select exact eligible BlackNoise and Playwright versions, respecting
-both package managers' 14-day release-age floor. Verify BlackNoise works with
-Python 3.14 and Uvicorn and supports the required cache policy. Keep lockfiles,
-license inventory tooling and notices consistent. Ask the supervisor if a
-material incompatibility requires an architectural change.
+coding. Select exact eligible ServeStatic and Playwright versions, respecting
+both package managers' 14-day release-age floor. Verify ServeStatic works with
+Python 3.14, Django 5.2 and Uvicorn and supports the required cache policy. Keep
+lockfiles, license inventory tooling and notices consistent. Ask the supervisor
+if a material incompatibility requires an architectural change.
+
+The approved superseding selection on 2026-11-30 is **ServeStatic 4.4.1**:
+PyPI artifacts uploaded 2026-11-14 are eligible; 4.5.0 (2026-11-23) is too young.
+No age-policy exception is permitted. The exact published source exports
+`ServeStaticASGI` with `add_files(root, prefix)`, `autorefresh=False`, a 60-second
+short cache and `immutable_file_test` accepting a URL regex string. Register only
+assets/notices and use the existing anchored Vite fingerprint pattern, not its
+default Django-style hash pattern. No `collectstatic`, storage backend, duplicate
+hashing, optional extras or WSGI bridge is needed. The wrapper depends only on
+`asgiref`; Starlette and AnyIO still serve Skylos/MCP tooling and are retained by
+normal lock resolution rather than removed manually.
+
+The package explicitly classifies Python 3.14; its packaged upstream Django test
+matrix ends at 5.1, so the real local ASGI/full-backend/browser checks establish
+compatibility with our Django 5.2 runtime. Its MIT original is inspected and
+exported by the existing SBOM/notices tooling. Recent upstream releases show
+maintenance; CVE-2026-91117 affects <=4.3.3 and is patched since 4.3.4, including
+4.4.1. OSV found no vulnerabilities for 4.4.1 on the selection date. See the
+[development guide](../development.md#assembled-application-one-process) for
+published source/advisory links and operational constraints.
 
 Use the ASGI wrapper only for assembled static assets/notices, not as an API or
 SPA catch-all. Django owns a guarded index fallback. Explicitly reserve backend

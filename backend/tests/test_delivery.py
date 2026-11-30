@@ -1,8 +1,9 @@
-"""Exercise Django plus the real BlackNoise ASGI wrapper, not just URL routing."""
+"""Exercise Django plus the real ServeStatic ASGI wrapper, not just URL routing."""
 
 import asyncio
 from pathlib import Path
 from typing import cast
+from urllib.parse import urlsplit
 
 import pytest
 from asgiref.testing import ApplicationCommunicator
@@ -25,6 +26,9 @@ def assembled(tmp_path: Path, monkeypatch, settings) -> ASGI3Application:
     (tmp_path / "assets/plain.js").write_text("// plain")
     (tmp_path / "third-party").mkdir()
     (tmp_path / "third-party/THIRD_PARTY_NOTICES.txt").write_text("Notices")
+    (tmp_path / "third-party/notice-Ab12_cd3.txt").write_text("Hashed-looking notice")
+    (tmp_path / "private.txt").write_text("Not public")
+    (tmp_path / "assets/escape.txt").symlink_to(tmp_path / "private.txt")
     return delivery.assemble_application(get_asgi_application())
 
 
@@ -37,6 +41,8 @@ def request(
             AsyncRequestFactory().generic(method, path, headers={"accept": accept}),
         ).scope
         scope["root_path"] = ""
+        # Django's factory supplies str; real ASGI servers supply query bytes.
+        scope["query_string"] = urlsplit(path).query.encode("ascii")
         communicator = ApplicationCommunicator(application, scope)
         await communicator.send_input({"type": "http.request", "body": b""})
         start = await communicator.receive_output()
@@ -81,6 +87,10 @@ def test_backend_namespaces_never_fall_back(assembled, prefix, suffix) -> None:
         "/assets/%2e%2e/index.html",
         "/%2e%2e/index.html",
         "/assets/foo%5cbar.js",
+        "/assets/../assets/plain.js",
+        "/assets/plain.js%00",
+        "/assets/escape.txt",
+        "/private.txt",
     ],
 )
 def test_missing_files_and_traversal(assembled, path) -> None:
@@ -94,12 +104,25 @@ def test_static_cache_and_content_types(assembled, method) -> None:
     assert "javascript" in headers["content-type"]
     assert "immutable" in headers["cache-control"]
     assert "max-age=315360000" in headers["cache-control"]
+    assert headers["content-length"] == str(len("console.log('hello')"))
     assert bool(body) == (method == "GET")
-    for path in ("/assets/plain.js", "/third-party/THIRD_PARTY_NOTICES.txt"):
-        status, headers, _ = request(assembled, path, method)
+    for path in (
+        "/assets/plain.js",
+        "/third-party/THIRD_PARTY_NOTICES.txt",
+        "/third-party/notice-Ab12_cd3.txt",
+    ):
+        status, headers, body = request(assembled, path, method)
         assert status == 200
-        assert "immutable" not in headers["cache-control"]
+        assert headers["cache-control"] == "max-age=60, public"
+        assert bool(body) == (method == "GET")
     assert "text/plain" in headers["content-type"]
+
+
+def test_static_query_string_preserves_asset(assembled) -> None:
+    status, headers, body = request(assembled, "/assets/index-Ab12_cd3.js?v=preview")
+    assert status == 200
+    assert "immutable" in headers["cache-control"]
+    assert body == b"console.log('hello')"
 
 
 def test_spa_requires_html_safe_method(assembled) -> None:

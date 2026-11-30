@@ -146,18 +146,36 @@ binds loopback port 8000; external TLS/proxy/deployment infrastructure is not
 implemented here. API-only development, tests and schema export leave
 `FRONTEND_ENABLED=false` and do not require a frontend build.
 
-BlackNoise **1.2.0** wraps Django within the existing ASGI process, and serves
-only `/assets/` and `/third-party/` from the assembled directory. Its declared
-Python support is >=3.9 (classifiers through 3.13); Python 3.14/Uvicorn compatibility
-is exercised by ASGI tests and the local browser smoke. Upstream describes it as
-low-maintenance software; 1.2.0 (December 2024) is the latest published release
-at selection time. It uses the locked Starlette runtime, not a second server.
-Reassess that maintenance/compatibility position during dependency updates.
+[ServeStatic **4.4.1**](https://pypi.org/project/servestatic/4.4.1/) wraps Django
+with its native `ServeStaticASGI` inside the existing Uvicorn process. Only
+`/assets/` and `/third-party/` from the assembled directory are registered through
+`add_files`; there is no WSGI bridge, Django static middleware, `collectstatic`,
+second fingerprinting pass or production Node process. Vite owns asset hashes.
+
+This owner-approved choice supersedes BlackNoise 1.2.0. At selection on
+**2026-11-30**, PyPI's 4.4.1 artifacts (uploaded **2026-11-14**) satisfy the mandatory
+14-day floor; 4.5.0 (**2026-11-23**) is too young and is not selected. The lock was
+resolved with the existing age policy, without exceptions. ServeStatic requires
+Python >=3.10, explicitly classifies 3.14, and depends only on the already-used
+`asgiref` (no optional compression/minification extras). The native wrapper is
+framework-independent; the packaged upstream test matrix lists Django only
+through 5.1, so compatibility with our Python 3.14/Django 5.2/Uvicorn versions is
+verified by the real ASGI tests, full backend gate and local Chromium smoke.
+
+Upstream has recent [releases and fixes](https://github.com/Archmonger/ServeStatic/blob/4.4.1/CHANGELOG.md).
+The published [security advisory](https://github.com/Archmonger/ServeStatic/security/advisories/GHSA-q353-2cxp-ppfh)
+(CVE-2026-91117, NUL-path crash) affects <=4.3.3 and is fixed since 4.3.4; 4.4.1
+contains the fix. On the selection date, OSV reported no vulnerabilities for
+4.4.1. These checks are a point-in-time review, not a security guarantee; reassess
+upstream advisories and compatibility on updates. Its original MIT license
+(Copyright 2024 Mark Bakhit) is included in generated backend notices after the
+shared SBOM refresh. Starlette/AnyIO remain tooling dependencies of Skylos/MCP,
+not ServeStatic runtime dependencies; normal lock resolution retains them.
 
 Django owns the guarded SPA index: browser GET/HEAD with `Accept: text/html` may
 navigate to `/` or extensionless frontend paths (including nested refreshes).
 The index uses `Cache-Control: no-cache`. Fingerprinted Vite `/assets/` files
-receive BlackNoise's long-lived public immutable cache policy (ten years);
+receive ServeStatic's long-lived public immutable cache policy (ten years);
 non-fingerprinted assets and notices receive only its short public cache (60
 seconds). Missing files, traversal and backend namespaces never return the SPA.
 The roots and children of `/api`, `/accounts`, `/_allauth`, `/admin`, `/static`,
@@ -165,7 +183,7 @@ The roots and children of `/api`, `/accounts`, `/_allauth`, `/admin`, `/static`,
 configured Django admin/static hosting. `/index.html` is not a public asset URL.
 
 Assembly and backend source must come from the **same checkout/revision**.
-Never assemble over a running server: BlackNoise inventories files at startup,
+Never assemble over a running server: ServeStatic inventories files at startup,
 but reads their contents later. Stop, assemble and restart for every revision.
 Rollback means restoring the matching backend revision **and its assembled
 output** (or reassembling that revision), then restarting, not deploying an old
