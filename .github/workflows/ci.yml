@@ -116,7 +116,7 @@ jobs:
           github.event_name == 'push' ||
           (github.event.pull_request.head.repo.full_name == github.repository &&
            github.actor != 'dependabot[bot]')
-        uses: SonarSource/sonarqube-auth-action@v1.0.1
+        uses: SonarSource/sonarqube-auth-action@v1.1.0
         id: auth
         with:
           project-key: stieglma_club-console_backend
@@ -189,7 +189,7 @@ jobs:
           (github.event_name == 'push' ||
            (github.event.pull_request.head.repo.full_name == github.repository &&
             github.actor != 'dependabot[bot]'))
-        uses: SonarSource/sonarqube-auth-action@v1.0.1
+        uses: SonarSource/sonarqube-auth-action@v1.1.0
         id: auth
         with:
           project-key: stieglma_club-console_frontend
