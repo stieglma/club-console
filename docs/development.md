@@ -84,13 +84,19 @@ APP_ENV=test varlock run -- uv run uvicorn club_console_backend.asgi:application
 The API runs at `http://127.0.0.1:8000`. For example, in another terminal:
 
 ```sh
-curl -X POST http://127.0.0.1:8000/api/example \
-  -H 'Content-Type: application/json' \
+cookies=$(mktemp)
+token=$(curl --fail -sS -c "$cookies" http://127.0.0.1:8000/api/csrf |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl --fail -b "$cookies" -X POST http://127.0.0.1:8000/api/example \
+  -H 'Content-Type: application/json' -H "X-CSRFToken: $token" \
   -d '{"message":"Hello"}'
+rm "$cookies"
+unset token
 ```
 
-This returns `{"message":"Hello","healthy":true}`. Authentication flows and domain
-features are not implemented, and the frontend does not yet call the example API.
+This returns `{"message":"Hello","healthy":true}`. The anonymous POST enforces
+Django CSRF checks; a request without the cookie and header receives HTTP 403.
+Authentication flows and domain features are not implemented.
 
 In a frontend terminal:
 
@@ -99,8 +105,14 @@ cd frontend
 pnpm dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). To stop, interrupt
-the two development servers, then remove the disposable database:
+Open the URL printed by Vite (normally `http://localhost:5173`). The echo form
+calls relative `/api/...` URLs through Vite's proxy to `http://127.0.0.1:8000`.
+Keep the browser on the Vite origin: cookies, the CSRF bootstrap and unsafe
+requests share that origin. The proxy preserves the browser Host/Origin; no CORS
+or trusted-origin bypass is needed. To use another local API port, change the
+proxy target in `frontend/vite.config.ts`, not browser application URLs.
+
+To stop, interrupt the two development servers, then remove the disposable database:
 
 ```sh
 (cd backend && APP_ENV=test varlock run --inject vars -- docker compose down --volumes)
@@ -108,6 +120,86 @@ the two development servers, then remove the disposable database:
 
 No persistent named database volume is configured. Do not rely on this Compose
 setup for data storage.
+
+## Assembled application (one process)
+
+After installing both frozen environments and refreshing the license SBOM as
+[described below](#dependency-updates), stop any running assembled server, then:
+
+```sh
+(cd backend && uv run --locked poe assemble)
+(cd backend && APP_ENV=test uv run --locked poe serve)
+```
+
+Open `http://127.0.0.1:8000`. Assembly runs `pnpm build` **once**, including all
+frontend checks, generated API freshness, notice generation and notice
+verification. It copies that output to the Git-ignored `backend/build/frontend`,
+staging a replacement so stale files disappear and a failed build leaves the
+previous output intact. Backend wheels do **not** contain the frontend. There is
+no archive, container or independent frontend release format.
+
+`poe serve` enables `FRONTEND_ENABLED` through Varlock and starts only Uvicorn,
+without building or requiring Node at runtime. It fails clearly if the assembled
+index is absent. Outside the disposable preview, omit `APP_ENV=test` and supply
+approved application secrets/configuration as described below. The command
+binds loopback port 8000; external TLS/proxy/deployment infrastructure is not
+implemented here. API-only development, tests and schema export leave
+`FRONTEND_ENABLED=false` and do not require a frontend build.
+
+BlackNoise **1.2.0** wraps Django within the existing ASGI process, and serves
+only `/assets/` and `/third-party/` from the assembled directory. Its declared
+Python support is >=3.9 (classifiers through 3.13); Python 3.14/Uvicorn compatibility
+is exercised by ASGI tests and the local browser smoke. Upstream describes it as
+low-maintenance software; 1.2.0 (December 2024) is the latest published release
+at selection time. It uses the locked Starlette runtime, not a second server.
+Reassess that maintenance/compatibility position during dependency updates.
+
+Django owns the guarded SPA index: browser GET/HEAD with `Accept: text/html` may
+navigate to `/` or extensionless frontend paths (including nested refreshes).
+The index uses `Cache-Control: no-cache`. Fingerprinted Vite `/assets/` files
+receive BlackNoise's long-lived public immutable cache policy (ten years);
+non-fingerprinted assets and notices receive only its short public cache (60
+seconds). Missing files, traversal and backend namespaces never return the SPA.
+The roots and children of `/api`, `/accounts`, `/_allauth`, `/admin`, `/static`,
+`/assets` and `/third-party` are reserved. `/static` is reserved, not newly
+configured Django admin/static hosting. `/index.html` is not a public asset URL.
+
+Assembly and backend source must come from the **same checkout/revision**.
+Never assemble over a running server: BlackNoise inventories files at startup,
+but reads their contents later. Stop, assemble and restart for every revision.
+Rollback means restoring the matching backend revision **and its assembled
+output** (or reassembling that revision), then restarting, not deploying an old
+frontend against a different API. No build occurs at application startup.
+
+### Local production browser smoke
+
+With the disposable PostgreSQL service running and license cache refreshed:
+
+```sh
+(cd frontend && pnpm exec playwright install chromium)
+# On Linux hosts missing browser system libraries, provision them explicitly:
+(cd frontend && pnpm exec playwright install-deps chromium)
+(cd frontend && pnpm smoke)
+```
+
+Playwright **1.65.1** is pinned development tooling, eligible under the same
+14-day floor. The smoke command is for POSIX local development: it assembles
+once, runs migrations using explicit public disposable fixtures on loopback
+PostgreSQL port 5432, starts real Uvicorn on an available loopback port, waits
+up to 30 seconds for readiness and launches real Chromium. It checks page load,
+nested-route refresh, real generated-SDK echo/CSRF success, notices and HTTP
+routing/cache behavior. It never uses Vite as the production test server.
+Missing tools, browser libraries, browser installation or PostgreSQL fail the
+command rather than silently skipping. Its Uvicorn process group is terminated
+on success, failure and interruption. Traces and failure screenshots are stored
+under Git-ignored `frontend/test-results/issue-9-smoke/`; inspect traces with
+`(cd frontend && pnpm exec playwright show-trace test-results/issue-9-smoke/trace.zip)`.
+Do not use this runner with real data or publish diagnostics containing real data.
+
+Unit tests do not need a browser. This smoke is intentionally **not a required CI
+browser gate**. Broader E2E scope, CI cadence/cost, required versus optional checks,
+browser provisioning and diagnostics are tracked in
+[issue #12](https://github.com/stieglma/club-console/issues/12), not implemented policy.
 
 ## Backend environment
 
@@ -236,6 +328,49 @@ Schema-only export:
 ```sh
 (cd backend && uv run --locked python scripts/export_openapi.py)
 ```
+
+### API runtime boundary and serialization
+
+`frontend/src/api/echo.ts` is the shared boundary: it calls the generated fetch
+SDK and executes generated Zod validators for the local request, CSRF bootstrap,
+success and expected HTTP 422 responses. Components do not own API interfaces or
+validators. Credentials remain `same-origin`. Each submission/retry first calls
+GET `/api/csrf`, which establishes Django's `csrftoken` cookie and returns a
+masked `token` in a schema-owned, non-cacheable response. The POST then sends
+that token in `X-CSRFToken`. Ninja exempts its outer dispatch from middleware
+CSRF checks; the echo operation explicitly uses its supported `decorate_view`
+with Django `csrf_protect`, before request validation. Tests enable real CSRF
+checks for absent/invalid tokens, valid cookie/header and hostile Origin.
+This prevents anonymous cross-site POSTs; it does **not** implement cookie
+authentication, login, authorization or CORS.
+
+The API retains POST `/api/example`, a 1–100-character `message`, and required,
+non-null success fields `message` and `healthy`. Ninja's native HTTP 422 body is
+`{"detail":[...]}`: each item has required `loc` (string/integer segments), `msg`
+and `type`; `ctx` is an optional, non-null object for validation constraints.
+Ninja removes Pydantic's raw `input` and documentation `url`. The schema describes
+that response without replacing Ninja's runtime error handler. HTTP 403 CSRF
+and unexpected statuses are not claimed to use a universal JSON error envelope.
+
+The boundary distinguishes local/server input validation, transport rejection,
+unexpected HTTP status and malformed expected responses. An invalid JSON/schema
+body at HTTP 200 **or 422** is a response-contract error, not a network/input
+error. Unexpected statuses take precedence over their body format. The UI shows
+only fixed safe error messages, never raw bodies, validation input/context or
+exception text; success displays the validated echo as React text.
+
+Omission is not explicit null: generated optional properties may be absent;
+nullable properties may carry JSON `null` only if the schema permits it. The
+current request/success fields do not permit null, and omitted validation `ctx`
+is not serialized as null by Ninja. Future PATCH operations must model
+"unchanged" (omitted) separately from "clear" (explicit null) where allowed;
+no PATCH endpoint or duplicate handwritten frontend contract is introduced.
+
+Allauth remains a separate future contract: the pinned headless URLs use
+`browser/v1/` and `app/v1/` beneath a future `/_allauth/` mount. The reserved
+`/accounts` and `/_allauth` namespaces are **not enabled routes** today. Do not
+merge an eventual allauth specification into the Ninja contract or assume the
+anonymous bootstrap implements its session/authentication protocol.
 
 ## Dependency updates
 

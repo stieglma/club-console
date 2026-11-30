@@ -39,6 +39,8 @@ class Env(TypedDict):
     """
     POSTGRES_HOST: str
     POSTGRES_PORT: int
+    FRONTEND_ENABLED: bool
+    """Enable only for an explicitly assembled, stopped/restarted release."""
 
 
 class EnvAttrs:
@@ -105,6 +107,11 @@ class EnvAttrs:
     @property
     def POSTGRES_PORT(self) -> int:
         return self._values["POSTGRES_PORT"]
+
+    @property
+    def FRONTEND_ENABLED(self) -> bool:
+        """Enable only for an explicitly assembled, stopped/restarted release."""
+        return self._values["FRONTEND_ENABLED"]
 
 
 # Keys whose values are sensitive — use this to build your own redaction / leak-scanning.

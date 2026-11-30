@@ -3,6 +3,13 @@
 import * as z from 'zod';
 
 /**
+ * CsrfResponse
+ */
+export const zCsrfResponse = z.object({
+    token: z.string()
+});
+
+/**
  * ExampleRequest
  */
 export const zExampleRequest = z.object({
@@ -16,6 +23,28 @@ export const zExampleResponse = z.object({
     healthy: z.boolean(),
     message: z.string()
 });
+
+/**
+ * ValidationDetail
+ */
+export const zValidationDetail = z.object({
+    ctx: z.record(z.string(), z.unknown()).optional(),
+    loc: z.array(z.union([z.string(), z.int()])),
+    msg: z.string(),
+    type: z.string()
+});
+
+/**
+ * ValidationResponse
+ */
+export const zValidationResponse = z.object({
+    detail: z.array(zValidationDetail)
+});
+
+/**
+ * OK
+ */
+export const zCsrfBootstrapResponse = zCsrfResponse;
 
 export const zExampleEchoBody = zExampleRequest;
 

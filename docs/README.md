@@ -4,7 +4,8 @@ Club Console is a modern online club and association management system
 (*Vereinsverwaltung*) designed for German clubs and non-profit organizations.
 
 **Status:** early development. The repository currently contains a Django API
-scaffold and a React application shell, not a usable club management system.
+scaffold and a React echo form integrated through the generated SDK, with
+backend-owned static delivery, not a usable club management system.
 The features below are planned, not implemented. It is not ready for production
 or real member data.
 
@@ -59,8 +60,9 @@ with Compose v2 for PostgreSQL.
 
 Follow the [development getting-started guide](development.md#getting-started)
 for pinned tool versions, installation commands, and separate backend/frontend
-terminals. It includes an explicitly disposable test profile for a local preview;
-never use that profile with real data.
+terminals, or the [one-process assembled preview](development.md#assembled-application-one-process).
+It includes an explicitly disposable test profile for a local preview; never use
+that profile with real data.
 
 ## Contributing and documentation
 
