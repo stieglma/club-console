@@ -1,6 +1,19 @@
 {
   "components": {
     "schemas": {
+      "CsrfResponse": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CsrfResponse",
+        "type": "object"
+      },
       "ExampleRequest": {
         "properties": {
           "message": {
@@ -33,6 +46,60 @@
         ],
         "title": "ExampleResponse",
         "type": "object"
+      },
+      "ValidationDetail": {
+        "properties": {
+          "ctx": {
+            "additionalProperties": true,
+            "title": "Ctx",
+            "type": "object"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationDetail",
+        "type": "object"
+      },
+      "ValidationResponse": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationDetail"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ValidationResponse",
+        "type": "object"
       }
     }
   },
@@ -43,6 +110,25 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/csrf": {
+      "get": {
+        "operationId": "csrf_bootstrap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Csrf Bootstrap"
+      }
+    },
     "/api/example": {
       "post": {
         "operationId": "example_echo",
@@ -67,6 +153,16 @@
               }
             },
             "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Example Echo"

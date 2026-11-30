@@ -204,6 +204,7 @@ dependencies = [
     { name = "django-allauth", extra = ["headless", "mfa", "socialaccount"] },
     { name = "django-ninja" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "servestatic" },
     { name = "uvicorn" },
 ]
 
@@ -227,6 +228,7 @@ requires-dist = [
     { name = "django-allauth", extras = ["headless", "mfa", "socialaccount"], specifier = "==65.22.1" },
     { name = "django-ninja", specifier = "==1.8.0" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.9" },
+    { name = "servestatic", specifier = "==4.4.1" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
 
@@ -1251,6 +1253,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/46/f5af3402b579fd5e11573ce652019a67074317e18c1935cc0b4ba9b35552/secretstorage-3.5.0-py3-none-any.whl", hash = "sha256:0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137", size = 15554, upload-time = "2025-11-23T19:02:51.545Z" },
+]
+
+[[package]]
+name = "servestatic"
+version = "4.4.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "asgiref" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6e/ec/e1ccefa0486275259f19e211ad537db666563764ccd5966a8579de691725/servestatic-4.4.1.tar.gz", hash = "sha256:c2fc2705999a612e8efc759d6a05ee9266f2ae82befd4f33056522f43cbb733a", size = 36915, upload-time = "2026-11-14T08:47:17.54Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/17/44/7829f23919345ad2e7c05ff2bdec16ca124c122d0fae403910f5af1294f2/servestatic-4.4.1-py3-none-any.whl", hash = "sha256:89bc3147387d3a6f06c905d6e2a859a8fec051131614795ce62f63918de7c4c4", size = 43818, upload-time = "2026-11-14T08:47:16.328Z" },
 ]
 
 [[package]]

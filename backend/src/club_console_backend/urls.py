@@ -1,5 +1,9 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from .api import api
+from .delivery import frontend_index
 
-urlpatterns = [path("api/", api.urls)]
+urlpatterns = [
+    path("api/", api.urls),
+    re_path(r"^(?P<route>.*)$", frontend_index),
+]

@@ -35,6 +35,7 @@ def test_application_settings_require_varlock_blob() -> None:
 def test_application_settings_consume_typed_blob_not_raw_variables() -> None:
     values = {
         "APP_ENV": "test",
+        "FRONTEND_ENABLED": False,
         "DJANGO_SECRET_KEY": "public-test-key-" + "0" * 50,
         "DJANGO_DEBUG": True,
         "DJANGO_ALLOWED_HOSTS": "localhost, example.test ",

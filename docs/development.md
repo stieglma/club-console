@@ -81,26 +81,17 @@ APP_ENV=test varlock run -- uv run python manage.py migrate
 APP_ENV=test varlock run -- uv run uvicorn club_console_backend.asgi:application --reload
 ```
 
-The API runs at `http://127.0.0.1:8000`. For example, in another terminal:
-
-```sh
-curl -X POST http://127.0.0.1:8000/api/example \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Hello"}'
-```
-
-This returns `{"message":"Hello","healthy":true}`. Authentication flows and domain
-features are not implemented, and the frontend does not yet call the example API.
-
-In a frontend terminal:
+The API runs at `http://127.0.0.1:8000`. In a frontend terminal:
 
 ```sh
 cd frontend
 pnpm dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). To stop, interrupt
-the two development servers, then remove the disposable database:
+Open the URL printed by Vite (normally `http://localhost:5173`). Vite proxies
+`/api/` requests to Django on port 8000, keeping browser requests same-origin.
+
+To stop, interrupt the two development servers, then remove the disposable database:
 
 ```sh
 (cd backend && APP_ENV=test varlock run --inject vars -- docker compose down --volumes)
@@ -108,6 +99,45 @@ the two development servers, then remove the disposable database:
 
 No persistent named database volume is configured. Do not rely on this Compose
 setup for data storage.
+
+## Assembled application (one process)
+
+After installing both frozen environments and refreshing the license SBOM as
+[described below](#dependency-updates), stop any running assembled server, then:
+
+```sh
+(cd backend && uv run --locked poe assemble)
+(cd backend && APP_ENV=test uv run --locked poe serve)
+```
+
+Open `http://127.0.0.1:8000`. Assembly builds the frontend once, including checks
+and third-party notices, into Git-ignored `backend/build/frontend`. Serving starts
+Uvicorn without a frontend build or Node runtime requirement. For non-test use,
+omit `APP_ENV=test` and supply configuration as described below.
+
+ServeStatic serves assets and notices inside the ASGI process; Django serves the
+SPA at `/` and frontend routes. API errors and missing files do not fall back to
+the SPA. Fingerprinted assets use immutable caching; the index must revalidate.
+
+Stop the server before assembling, then restart it. Keep backend source and
+frontend output on the same revision; restore both together when rolling back.
+API-only development and schema generation do not require assembly.
+
+### Local production browser smoke
+
+With the disposable PostgreSQL service running and license cache refreshed:
+
+```sh
+(cd frontend && pnpm exec playwright install chromium)
+# On Linux hosts missing browser system libraries, provision them explicitly:
+(cd frontend && pnpm exec playwright install-deps chromium)
+(cd frontend && pnpm smoke)
+```
+
+This POSIX-local test builds the app and runs Chromium against real Uvicorn,
+using disposable PostgreSQL fixtures on port 5432. It stops its server on exit.
+Diagnostics are saved under `frontend/test-results/`. Never run it against real
+data. Unit tests do not require a browser.
 
 ## Backend environment
 
@@ -236,6 +266,13 @@ Schema-only export:
 ```sh
 (cd backend && uv run --locked python scripts/export_openapi.py)
 ```
+
+Use the generated SDK and response validators through a shared frontend API
+boundary, not handwritten component contracts. Browser requests stay same-origin;
+unsafe requests require a CSRF cookie and token header. Validation errors retain
+Ninja's HTTP 422 format. Treat transport, HTTP and response-contract failures
+separately, and never display raw server errors. Optional and nullable fields
+are defined by the schema: omission and explicit `null` are not interchangeable.
 
 ## Dependency updates
 

@@ -8,6 +8,7 @@ dependencies = [
     "django-allauth[headless,mfa,socialaccount]==65.22.1",
     "django-ninja==1.8.0",
     "psycopg[binary]==3.3.9",
+    "servestatic==4.4.1",
     "uvicorn==0.54.0",
 ]
 
@@ -37,17 +38,18 @@ exclude-newer = "14 days"
 # uv runs executables; Poe supplies package.json-style named task sequences.
 [tool.poe.env]
 UV_LOCKED = "true"
-APP_ENV = "test"
 DJANGO_SETTINGS_MODULE = "club_console_backend.test_settings"
 
 [tool.poe.tasks]
+assemble = { cmd = "python scripts/assemble_frontend.py", help = "Build frontend once and replace backend-owned output; stop server first" }
+serve = { cmd = "varlock run -- uvicorn club_console_backend.asgi:application --host 127.0.0.1 --port 8000", env = { DJANGO_SETTINGS_MODULE = "club_console_backend.settings", FRONTEND_ENABLED = "true" }, help = "Serve assembled frontend and API; does not build or require Node" }
 format-check = { cmd = "ruff format --check ." }
 lint = { cmd = "ruff check ." }
 typecheck = { cmd = "ty check" }
 deadcode = { cmd = "skylos . --strict" }
 varlock-version = { shell = 'test "$(varlock --version)" = "1.25.0"' }
-env-check = { sequence = ["varlock-version", { cmd = "varlock load --agent" }] }
-env-codegen = { sequence = ["varlock-version", { cmd = "varlock codegen" }], help = "Regenerate the typed Python module without resolving secrets" }
+env-check = { env = { APP_ENV = "test" }, sequence = ["varlock-version", { cmd = "varlock load --agent" }] }
+env-codegen = { env = { APP_ENV = "test" }, sequence = ["varlock-version", { cmd = "varlock codegen" }], help = "Regenerate the typed Python module without resolving secrets" }
 django-check = { cmd = "python manage.py check" }
 migration-check = { cmd = "python manage.py makemigrations --check --dry-run" }
 test = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml" }
@@ -68,6 +70,7 @@ help = "Database checks, tests, and build; static checks run separately"
 sequence = ["django-check", "migration-check", "test", "package-build"]
 
 [tool.poe.tasks.check-integration]
+env = { APP_ENV = "test" }
 help = "Run integration/build checks through Varlock without repeating static checks"
 sequence = [
     "varlock-version",
@@ -75,6 +78,7 @@ sequence = [
 ]
 
 [tool.poe.tasks.check]
+env = { APP_ENV = "test" }
 help = "Validate test environment, run all backend gates, and build"
 sequence = [
     "varlock-version",

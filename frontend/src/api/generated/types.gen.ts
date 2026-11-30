@@ -5,6 +5,16 @@ export type ClientOptions = {
 };
 
 /**
+ * CsrfResponse
+ */
+export type CsrfResponse = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
  * ExampleRequest
  */
 export type ExampleRequest = {
@@ -28,12 +38,71 @@ export type ExampleResponse = {
     message: string;
 };
 
+/**
+ * ValidationDetail
+ */
+export type ValidationDetail = {
+    /**
+     * Ctx
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Loc
+     */
+    loc: Array<string | number>;
+    /**
+     * Msg
+     */
+    msg: string;
+    /**
+     * Type
+     */
+    type: string;
+};
+
+/**
+ * ValidationResponse
+ */
+export type ValidationResponse = {
+    /**
+     * Detail
+     */
+    detail: Array<ValidationDetail>;
+};
+
+export type CsrfBootstrapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/csrf';
+};
+
+export type CsrfBootstrapResponses = {
+    /**
+     * OK
+     */
+    200: CsrfResponse;
+};
+
+export type CsrfBootstrapResponse = CsrfBootstrapResponses[keyof CsrfBootstrapResponses];
+
 export type ExampleEchoData = {
     body: ExampleRequest;
     path?: never;
     query?: never;
     url: '/api/example';
 };
+
+export type ExampleEchoErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: ValidationResponse;
+};
+
+export type ExampleEchoError = ExampleEchoErrors[keyof ExampleEchoErrors];
 
 export type ExampleEchoResponses = {
     /**
