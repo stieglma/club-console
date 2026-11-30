@@ -8,7 +8,16 @@ from pathlib import Path
 
 def classify(paths: list[str]) -> dict[str, bool]:
     shared = any(
-        path in {".github/workflows/ci.yml", "scripts/ci_changes.py"}
+        path
+        in {
+            ".github/workflows/ci.yml",
+            "scripts/ci_changes.py",
+            "scripts/check_licenses.py",
+            "scripts/build_license_notices.py",
+            "scripts/license_sbom.py",
+            ".github/license-policy.json",
+            ".github/syft.yml",
+        }
         or path.startswith(("scripts/tests/", ".github/actions/"))
         for path in paths
     )
@@ -47,6 +56,10 @@ def changed_paths(event: dict, event_name: str) -> list[str] | None:
         head = event["pull_request"]["head"]["sha"]
         revision_range = f"{base}...{head}"
     elif event_name == "push" and event.get("before", "").strip("0"):
+        if event.get("forced", False):
+            # The replaced commit may be unreachable in a fresh checkout.
+            # Select every check rather than depend on rewritten history.
+            return None
         revision_range = f"{event['before']}..{event['after']}"
     else:
         return None  # Manual runs and initial pushes run everything.

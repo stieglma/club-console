@@ -1,6 +1,7 @@
 """Run with python3 -m unittest discover -s scripts/tests."""
 
 import importlib.util
+import json
 import subprocess
 import tempfile
 import unittest
@@ -61,6 +62,20 @@ class ChangeSelectionTests(unittest.TestCase):
         for path in [".github/workflows/ci.yml", "scripts/ci_changes.py"]:
             self.assertTrue(all(ci_changes.classify([path]).values()))
 
+    def test_license_pipeline_changes_rebuild_both_artifact_types(self):
+        for path in [
+            "scripts/check_licenses.py",
+            "scripts/build_license_notices.py",
+            "scripts/license_sbom.py",
+            ".github/license-policy.json",
+            ".github/syft.yml",
+        ]:
+            with self.subTest(path=path):
+                selected = ci_changes.classify([path])
+                self.assertTrue(selected["backend"])
+                self.assertTrue(selected["frontend"])
+                self.assertTrue(selected["contract"])
+
     def test_security_workflow_does_not_build_applications(self):
         result = ci_changes.classify([".github/workflows/security.yml"])
         self.assertTrue(result["actions"])
@@ -83,6 +98,49 @@ class ChangeSelectionTests(unittest.TestCase):
     def test_manual_and_initial_push_run_everything(self):
         self.assertIsNone(ci_changes.changed_paths({}, "workflow_dispatch"))
         self.assertIsNone(ci_changes.changed_paths({"before": "0" * 40}, "push"))
+
+    def test_forced_push_does_not_require_the_replaced_commit(self):
+        with patch.object(ci_changes.subprocess, "run") as run:
+            paths = ci_changes.changed_paths(
+                {"before": "a" * 40, "after": "b" * 40, "forced": True}, "push"
+            )
+        self.assertIsNone(paths)
+        run.assert_not_called()
+
+    def test_forced_push_outputs_every_check(self):
+        with tempfile.TemporaryDirectory() as directory:
+            event = Path(directory) / "event.json"
+            output = Path(directory) / "output"
+            event.write_text(
+                json.dumps(
+                    {
+                        "before": "a" * 40,
+                        "after": "b" * 40,
+                        "forced": True,
+                    }
+                )
+            )
+            with (
+                patch.dict(
+                    "os.environ",
+                    {
+                        "GITHUB_EVENT_PATH": str(event),
+                        "GITHUB_EVENT_NAME": "push",
+                        "GITHUB_OUTPUT": str(output),
+                    },
+                ),
+                patch.object(ci_changes.subprocess, "run") as run,
+            ):
+                ci_changes.main()
+            selected = dict(line.split("=") for line in output.read_text().splitlines())
+        self.assertEqual(
+            selected,
+            dict.fromkeys(
+                ["backend", "frontend", "contract", "markdown", "actions", "zizmor"],
+                "true",
+            ),
+        )
+        run.assert_not_called()
 
     def test_git_diff_includes_deleted_and_added_paths(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -26,6 +26,9 @@ pre-commit:
     markdown:
       glob: "{**/*.md,**/*.MD,.markdownlint-cli2.jsonc}"
       run: markdownlint-cli2
+    licenses:
+      glob: "{backend/**,frontend/**,.github/**,scripts/check_licenses.py,scripts/build_license_notices.py,scripts/license_sbom.py,scripts/tests/**,lefthook.yml,docs/development.md,docs/third-party/**,LICENSE}"
+      run: cd backend && uv run --locked python ../scripts/check_licenses.py
     hook-config:
       glob: lefthook.yml
       run: lefthook validate

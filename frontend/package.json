@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
+    "dev": "pnpm licenses:notices && vp dev",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
     "lint": "vp lint --deny-warnings",
@@ -14,7 +14,9 @@
     "api:update": "node scripts/api-contract.mjs update",
     "api:check": "node scripts/api-contract.mjs check",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm deadcode && pnpm test",
-    "build:production": "vp build",
+    "licenses:notices": "cd ../backend && uv run --locked python ../scripts/build_license_notices.py frontend",
+    "licenses:verify": "cd ../backend && uv run --locked python ../scripts/build_license_notices.py frontend --verify-build",
+    "build:production": "pnpm licenses:notices && vp build && pnpm licenses:verify",
     "build": "pnpm check && pnpm api:check && pnpm build:production"
   },
   "dependencies": {

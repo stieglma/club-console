@@ -24,6 +24,7 @@ and workflows when updating versions; this table is not a substitute for them.
 | Gitleaks | 8.30.1 | `.github/workflows/security.yml` |
 | Zizmor | 1.33.1 | `.github/workflows/security.yml` |
 | gh-actions-lock | 0.5.1 | `.github/workflows/security.yml` |
+| Syft | 1.57.1 | License CI; needed locally only for SBOM refresh/verification |
 | markdownlint-cli2 | 0.24.0 | Global CLI; matches CI action v25.0.0 |
 
 Install Node with your preferred version manager, GitHub CLI separately, and
@@ -245,7 +246,32 @@ uses `django-types`.
 Both package managers apply a 14-day release-age floor; do not bypass it with
 broad exceptions. pnpm's strict policy also checks frozen installs. uv's cutoff
 applies to resolution, not a fresh age audit of an arbitrarily edited lockfile.
-Review every lockfile change.
+Review every lockfile change. Production dependencies and development tooling
+also have an offline [license-policy gate](license-checking.md). Run it with
+`(cd backend && uv run --locked poe licenses)`. The shared inventory is
+`.cache/licenses/sbom.cdx.json` (CycloneDX 1.6), consumed by both policy and notices.
+It is generated, Git-ignored build data, not a committed inventory. On a fresh
+checkout, and after dependency, workflow, standalone-tool, or guarded documentation
+changes, install both frozen environments and the pinned Syft CLI, then generate
+or refresh the cache:
+
+```sh
+(cd backend && uv run --locked python ../scripts/check_licenses.py --refresh)
+```
+
+See the license guide for checksum-verified Syft installation or `--syft` for a
+non-PATH executable. Refresh fetches public metadata but never grants approval.
+Subsequent policy checks and notice builds use the cache offline. CI generates one
+SBOM with the pinned Action, checks it, retains it as the `dependency-sbom` workflow
+artifact, and shares it with both build jobs. Review the generated artifact and
+commit only policy, dependency, and source changes. Component builds also generate
+and verify original dependency license/notice bundles: the frontend serves
+`third-party/` and backend
+wheel/source archives include `_third_party_notices/`. Use
+`(cd backend && uv run --locked poe package-build)`, not bare `uv build`, when
+preparing packages so that notice generation and archive verification run.
+Release compliance is a separate, currently blocked `--release` gate; see the
+license guide before publishing artifacts.
 
 For intentional updates:
 
