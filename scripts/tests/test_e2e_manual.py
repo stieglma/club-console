@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import textwrap
@@ -67,6 +68,41 @@ class ManualE2EResolverTests(unittest.TestCase):
         self.assertIn("persist-credentials: false", manual)
         self.assertNotIn("id-token:", manual)
         self.assertNotIn("secrets:", manual)
+
+    def test_untrusted_execution_has_no_implicit_actions_cache_writer(self):
+        manual = WORKFLOW.read_text().split("  e2e:\n", 1)[1]
+        # pnpm/setup@v3.2.0 writes verification caches even with cache:false.
+        self.assertNotRegex(manual, r"uses: (?:pnpm/setup|actions/cache)@")
+        self.assertIn("enable-cache: false", manual)
+        self.assertNotIn("enable-cache: true", manual)
+        self.assertIn("run: pnpm install --frozen-lockfile", manual)
+        self.assertIn("sha256sum --check --strict", manual)
+        self.assertIn("node-v26.13.1-linux-x64.tar.xz", manual)
+        self.assertIn("exe.linux-x64-12.23.0.tgz", manual)
+
+    def test_fresh_frontend_installs_explicitly_deny_unneeded_scripts(self):
+        policy = (WORKFLOW.parents[2] / "frontend/pnpm-workspace.yaml").read_text()
+        for package in ["cpu-features", "protobufjs", "ssh2"]:
+            self.assertIn(f"  {package}:\n    build: false\n", policy)
+        self.assertIn("minimumReleaseAge: 20160\n", policy)
+        self.assertIn("minimumReleaseAgeStrict: true\n", policy)
+        self.assertNotIn("ignoreScripts:", policy)
+        self.assertIn("strictDepBuilds: true\n", policy)
+        self.assertNotIn("strictDepBuilds: false", policy)
+
+    def test_uv_cache_keys_are_relative_to_the_backend_working_directory(self):
+        for workflow in [WORKFLOW, WORKFLOW.parent / "ci.yml"]:
+            with self.subTest(workflow=workflow.name):
+                setups = re.findall(
+                    r"uses: astral-sh/setup-uv@[^\n]+\n(.*?)(?=      -|\Z)",
+                    workflow.read_text(),
+                    re.DOTALL,
+                )
+                self.assertTrue(setups)
+                for setup in setups:
+                    self.assertIn("working-directory: backend", setup)
+                    self.assertIn("cache-dependency-glob: uv.lock", setup)
+                    self.assertNotIn("cache-dependency-glob: backend/", setup)
 
     def test_fork_head_is_resolved_once_to_immutable_sha_and_reported(self):
         output, summary, calls = self.resolve()

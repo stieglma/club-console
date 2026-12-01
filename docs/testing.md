@@ -133,7 +133,11 @@ isolated hosted runner, never through `pull_request_target` or a privileged
 follow-up workflow. Inputs and API metadata are not interpolated into shell
 source. The workflow and installation steps come from the trusted dispatch revision,
 while app/test source and frozen dependencies come from the resolved head. Actions
-are covered by the committed provenance lock.
+are covered by the committed provenance lock. Node.js and the native pnpm executable
+are downloaded at exact versions with committed SHA-256 checksums in both E2E jobs.
+Do not replace this bootstrap with `pnpm/setup` merely using `cache: false`:
+version 3.2.0 still reads and writes its lockfile-verification cache in that mode,
+which exposes default-branch cache state to manually selected PR code.
 
 Automatic/manual jobs deliberately duplicate only provisioning/execution/artifact
 YAML: local reusable workflow calls cause incompatible findings in the pinned

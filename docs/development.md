@@ -290,8 +290,13 @@ uses `django-types`.
 Both package managers apply a 14-day release-age floor; do not bypass it with
 broad exceptions. pnpm's strict policy also checks frozen installs. uv's cutoff
 applies to resolution, not a fresh age audit of an arbitrarily edited lockfile.
-Review every lockfile change. Production dependencies and development tooling
-also have an offline [license-policy gate](license-checking.md). Run it with
+Review every lockfile change. Lifecycle scripts are denied unless reviewed;
+`frontend/pnpm-workspace.yaml` explicitly denies Testcontainers' optional
+`cpu-features`/`ssh2` native optimizations (the suite uses Docker locally, not SSH)
+and `protobufjs`'s advisory version-scheme postinstall. New unreviewed scripts still
+fail a fresh CI install rather than being silently accepted. Production dependencies
+and development tooling also have an offline
+[license-policy gate](license-checking.md). Run it with
 `(cd backend && uv run --locked poe licenses)`. The shared inventory is
 `.cache/licenses/sbom.cdx.json` (CycloneDX 1.6), consumed by both policy and notices.
 It is generated, Git-ignored build data, not a committed inventory. On a fresh

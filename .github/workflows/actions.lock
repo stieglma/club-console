@@ -19,7 +19,6 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'anchore/sbom-action@v0.24.3'
         - 'astral-sh/setup-uv@v10.3.3'
-        - 'pnpm/setup@v3.2.0'
     '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
