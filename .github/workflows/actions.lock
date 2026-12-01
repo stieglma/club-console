@@ -12,7 +12,7 @@ workflows:
         - 'davidanson/markdownlint-cli2-action@v25.0.0'
         - 'dmno-dev/varlock-action@v1.0.5'
         - 'pnpm/setup@v3.2.0'
-        - 'sonarsource/sonarqube-auth-action@v1.1.0'
+        - 'sonarsource/sonarqube-auth-action@v1.2'
         - 'sonarsource/sonarqube-scan-action@v8.5.0'
     '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
@@ -75,9 +75,9 @@ dependencies:
         commit: 'sha1-731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         owner_id: 21320719
         repo_id: 1235693694
-    'sonarsource/sonarqube-auth-action@v1.1.0':
-        ref: 'v1.1.0'
-        commit: 'sha1-a0aa643acde4162396015b4f12536c1b9c4aab82'
+    'sonarsource/sonarqube-auth-action@v1.2':
+        ref: 'v1.2'
+        commit: 'sha1-b372e2c2930aadfcc4f4399446da1e12772709ad'
         owner_id: 545988
         repo_id: 1428683695
     'sonarsource/sonarqube-scan-action@v8.5.0':
