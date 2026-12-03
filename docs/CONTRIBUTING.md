@@ -1,20 +1,14 @@
 # Contributing to Club Console
 
-Thanks for helping build Club Console. The project is in early development;
-the [README roadmap](README.md#roadmap--planned-features) describes goals rather
-than existing functionality.
-
 ## Before you start
 
 - Discuss substantial features, architectural changes, or new dependencies in an
   issue before implementing them. Small fixes and documentation improvements
   can go straight to a pull request.
-- Read the [development guide](development.md) for setup and commands, and
-  follow the [code conventions](code-conventions.md).
-- Use only synthetic data. Never submit real member records, production exports
-  (even anonymized), credentials, or private documents in code, issues, or PRs.
-- Report vulnerabilities privately through the [security policy](SECURITY.md),
-  not a public issue or PR.
+- Follow the [development guide](development.md) and
+  [code conventions](code-conventions.md).
+- Use only synthetic data and follow the [security policy](SECURITY.md) for
+  private vulnerability reporting.
 
 ## Contribution terms
 

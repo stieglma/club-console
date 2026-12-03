@@ -17,7 +17,8 @@ Keep human-facing documentation in `docs/`, not at the repository root. The lega
 - `frontend/`: independent React/TypeScript/Vite+ project, managed with pnpm
 - `docs/`: human-facing documentation (no package or workspace)
 - `api/openapi.json`: committed API contract
-- `scripts/`: change selection, selector tests, and publication scanning
+- `scripts/`: license tooling, its tests, and publication scanning
+- `.github/scripts/`: workflow job selection, result aggregation, and their tests
 - `.github/workflows/`: component CI and workflow/secret security checks
 
 There is no root package or cross-language workspace.
@@ -49,6 +50,7 @@ From the root, with the disposable PostgreSQL service running:
 (cd frontend && pnpm build)
 markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
+python3 -m unittest discover -s .github/scripts/tests
 ```
 
 For workflow changes, also run `zizmor --offline --strict-collection

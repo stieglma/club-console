@@ -1,15 +1,14 @@
 # Dependency license checks and notices
 
-License policy and build notices use one generated CycloneDX 1.6 SBOM at
-`.cache/licenses/sbom.cdx.json`. It is Git-ignored; commit policy, scoped reviews,
-scripts, tests, and reviewed fallback texts, not generated inventories.
+Policy and notice generation share the ignored SBOM at
+`.cache/licenses/sbom.cdx.json`. Commit reviewed policy and source changes, not
+generated inventories. Passing the policy gate is not legal clearance to publish.
 
 ## Generate or refresh the local cache
 
-Install the pinned Syft version listed in the
-[development prerequisites](development.md#prerequisites) from its
-[upstream release](https://github.com/anchore/syft/releases/tag/v1.57.1), verifying
-the checksum for your platform. Then, from the repository root:
+Install Syft from its [upstream releases](https://github.com/anchore/syft/releases),
+using the version pinned in `.github/workflows/ci.yml` and verifying the release
+checksum. Then run:
 
 ```sh
 (cd backend && uv sync --frozen)
@@ -17,66 +16,51 @@ the checksum for your platform. Then, from the repository root:
 (cd backend && uv run --locked python ../scripts/check_licenses.py --refresh)
 ```
 
-Use `--syft /path/to/syft` if it is not on PATH. Generation needs network access;
-subsequent checks and notice builds use the cache offline. Regenerate after
-lockfile, workflow, guarded tool-pin, or relevant license-text changes. A missing
-or stale cache fails with instructions rather than skipping the gate.
+Use `--syft /path/to/syft` if it is not on PATH. Refresh needs network access;
+subsequent checks use the cache offline. Refresh after dependency, workflow,
+reviewed tool-pin or license-evidence changes. It never grants new approvals.
 
-## Check and maintain policy
+## Maintain policy
 
 ```sh
 (cd backend && uv run --locked poe licenses)
 ```
 
-The check needs the frozen backend environment, but no database or application
-secrets. `.github/license-policy.json` separates production and tooling rules.
-Unknown licenses, incomplete inventory, ambiguous expressions, and changed
-version/digest-scoped reviews fail. SPDX `AND` requires every term; `OR` permits
-an approved choice; `WITH` requires exact license-plus-exception approval.
+The check needs no database or application secrets.
+`.github/license-policy.json` distinguishes production dependencies from tooling.
+Unknown terms, incomplete inventories and stale reviews fail the gate.
 
-When updating dependencies or tools:
+For dependency and tool changes:
 
-- Inspect their license terms and original notices, not just metadata identifiers.
-- Review new shell downloads and update standalone-tool declarations; discovery
-  does not interpret arbitrary shell commands.
-- Keep corrections, conditional obligations, and fallback texts version-scoped
-  with provenance and content digests. Do not add blanket package exemptions.
-- Check account entitlements separately. The Gitleaks Action approval is limited
-  to the reviewed personal-account repository; organization transfer needs review.
+- Review original license and notice files, not just package metadata.
+- Keep metadata corrections, conditional obligations and fallback texts scoped
+  to the reviewed version and content digest; do not add blanket exemptions.
+- Declare standalone tools explicitly; discovery cannot interpret arbitrary
+  download scripts.
+- Review account entitlements separately. Moving this personal-account repository
+  to an organization requires reviewing the Gitleaks Action entitlement.
 
-## CI and delivered notices
+## Delivered notices
 
-The required license job installs both frozen environments, runs pinned
-Syft/Anchore tooling, enriches the SBOM, and checks policy and lock coverage.
-Successful runs retain the full **`dependency-sbom`** artifact for 14 days.
-Both build jobs download that exact artifact from the same workflow run.
-CI fetches declarations each run; inspect artifacts when reviewing updates.
+Frontend builds include `dist/third-party/`; backend `poe package-build` includes
+notices in wheel and source archives. Use those build commands rather than
+bypassing notice generation. CI retains the checked `dependency-sbom` artifact
+for dependency reviews.
 
-Supported builds generate and verify notice bundles:
-
-- `(cd frontend && pnpm build)` delivers `dist/third-party/`, linked from the app.
-- `(cd backend && uv run --locked poe package-build)` embeds notices in both wheel
-  and source archive. Bare `uv build` bypasses generation; use the Poe task.
-
-Bundles contain original license/notice bytes, readable consolidated notices,
-file hashes, an artifact-specific SBOM, and a separate copy of the project license.
-Missing originals or installed-file mismatches fail the build. Delivered original
-files receive a `.txt` suffix without changing their bytes. Supplemental/fallback
-text provenance is recorded in [third-party texts](third-party/README.md).
+Bundles preserve original license/notice texts and include artifact-specific
+inventory. Supplemental and fallback text provenance is documented in
+[third-party texts](third-party/README.md).
 
 ## Release gate and coverage limits
+
+Before publishing artifacts:
 
 ```sh
 (cd backend && uv run --locked python ../scripts/check_licenses.py --release)
 ```
 
-This gate is currently blocked by unresolved redistribution obligations. It must
-precede any future publication step. An SBOM and notices are not legal clearance:
-covered-source delivery, applicable replacement/reverse-engineering rights, and
-complete native/vendored-library coverage need artifact-specific review.
-
-The inventory covers universal Python/npm locks, locked Actions, and declared
-standalone tools. Original files reflect the generator host, not every platform.
-Tool binaries' internal dependencies and OS/container contents are not exhaustively
-covered. Tool-use approval does not approve redistributing a development environment;
-notice export also fails on tooling packages that omit original license files.
+Release is currently blocked by the obligations listed in the policy. Native and
+vendored components, covered-source delivery and applicable replacement rights
+need artifact-specific review. The inventory does not exhaustively cover internal
+tool dependencies or OS/container contents. Approval to use a development tool
+does not approve redistributing that tool or a development environment.

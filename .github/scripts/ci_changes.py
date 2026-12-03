@@ -11,14 +11,16 @@ def classify(paths: list[str]) -> dict[str, bool]:
         path
         in {
             ".github/workflows/ci.yml",
-            "scripts/ci_changes.py",
+            ".github/scripts/ci_changes.py",
             "scripts/check_licenses.py",
             "scripts/build_license_notices.py",
             "scripts/license_sbom.py",
             ".github/license-policy.json",
             ".github/syft.yml",
         }
-        or path.startswith(("scripts/tests/", ".github/actions/"))
+        or path.startswith(
+            ("scripts/tests/", ".github/scripts/tests/", ".github/actions/")
+        )
         for path in paths
     )
     backend = shared or any(path.startswith("backend/") for path in paths)
@@ -27,20 +29,45 @@ def classify(paths: list[str]) -> dict[str, bool]:
         path.startswith((".github/workflows/", ".github/actions/"))
         or path
         in {
-            "scripts/ci_changes.py",
+            ".github/scripts/ci_changes.py",
             "zizmor.yml",
             "zizmor.yaml",
             ".github/zizmor.yml",
             ".github/zizmor.yaml",
         }
-        or path.startswith("scripts/tests/")
+        or path.startswith(("scripts/tests/", ".github/scripts/tests/"))
         for path in paths
     )
     markdown = shared or any(
         path.lower().endswith(".md") or path == ".markdownlint-cli2.jsonc"
         for path in paths
     )
+    e2e = any(
+        path.startswith(
+            (
+                "frontend/e2e/",
+                "frontend/scripts/e2e",
+                ".github/actions/",
+                ".github/scripts/tests/",
+            )
+        )
+        or path
+        in {
+            "frontend/playwright.config.ts",
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml",
+            "frontend/pnpm-workspace.yaml",
+            "backend/pyproject.toml",
+            "backend/uv.lock",
+            ".github/workflows/ci.yml",
+            ".github/scripts/ci_changes.py",
+            ".github/scripts/ci_required.py",
+            "lefthook.yml",
+        }
+        for path in paths
+    )
     return {
+        "e2e": e2e,
         "markdown": markdown,
         "backend": backend,
         "frontend": frontend,
@@ -77,7 +104,8 @@ def main() -> None:
     paths = changed_paths(event, os.environ["GITHUB_EVENT_NAME"])
     selected = (
         dict.fromkeys(
-            ["backend", "frontend", "contract", "markdown", "actions", "zizmor"], True
+            ["backend", "frontend", "contract", "markdown", "actions", "zizmor", "e2e"],
+            True,
         )
         if paths is None
         else classify(paths)

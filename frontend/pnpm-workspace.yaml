@@ -1,5 +1,7 @@
 # Single-project pnpm policy, not a cross-project workspace.
 engineStrict: true
+# Also enforce CI's script-review gate on hosts with permissive user config.
+strictDepBuilds: true
 # 14 days, in minutes; apply to direct and transitive dependencies, including locks.
 minimumReleaseAge: 20160
 minimumReleaseAgeStrict: true
@@ -9,6 +11,17 @@ trustLockfile: false
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@1.6.0
   vitest@*: 5.1.0
+# Deliberately deny optional native optimizations (SSH is not used by E2E)
+# and protobufjs's advisory-only version-scheme postinstall. Keep new scripts
+# unapproved by default: a fresh CI install must fail for unreviewed packages.
 permissions:
+  cpu-features:
+    build: false
   fallow:
+    skills: false
+  protobufjs:
+    build: false
+  ssh2:
+    build: false
+  varlock:
     skills: false

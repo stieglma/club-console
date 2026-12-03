@@ -33,15 +33,24 @@ pre-commit:
       glob: lefthook.yml
       run: lefthook validate
 
-# Run only checks not already covered by pre-commit.
-# CI independently runs the complete gates.
+# Push the checked-out branch. Fail fast and serialize shared build output.
 pre-push:
-  parallel: true
+  piped: true
   commands:
     actions-lock:
-      # Online provenance verification, unlike pre-commit's offline coverage check.
+      priority: 1
       run: gh actions-lock --verify --fail-on-warning
     backend-integration-and-build:
+      priority: 2
       run: cd backend && uv run --locked poe check-integration
     frontend-contract-and-build:
+      priority: 3
       run: cd frontend && pnpm api:check && pnpm build:production
+    e2e:
+      priority: 4
+      exclude:
+        - "docs/**"
+        - "**/*.[mM][dD]"
+      run: |
+        test -z "$(git status --porcelain)" || { echo "Commit or stash changes before E2E."; exit 1; }
+        cd frontend && pnpm e2e

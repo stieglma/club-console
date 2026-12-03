@@ -116,6 +116,34 @@ class PolicyTests(unittest.TestCase):
         item["id"] = "npm:example@2.0.0"
         self.assertTrue(licenses.evaluate([item], rules)[0])
 
+    def test_testcontainers_legacy_metadata_corrections_are_version_and_digest_bound(
+        self,
+    ):
+        rules = json.loads(
+            (
+                Path(__file__).resolve().parents[2] / ".github/license-policy.json"
+            ).read_text()
+        )
+        for name, version, expression in [
+            ("ssh2", "1.17.0", "MIT"),
+            ("buildcheck", "0.0.7", "MIT"),
+            ("cpu-features", "0.0.10", "MIT AND Apache-2.0 AND BSD-2-Clause"),
+        ]:
+            with self.subTest(name=name):
+                item = package("", "tooling")
+                item.update(id=f"npm:{name}@{version}", name=name, version=version)
+                correction = rules["declarations"][item["id"]]
+                self.assertEqual(correction["expression"], expression)
+                scoped = policy()
+                scoped["allowed"] = rules["allowed"]
+                scoped["declarations"][item["id"]] = correction
+                self.assertFalse(licenses.evaluate([item], scoped)[0])
+                item["evidence_sha256"] = licenses.digest(b"changed")
+                self.assertTrue(licenses.evaluate([item], scoped)[0])
+                item["evidence_sha256"] = licenses.digest(b"")
+                item["id"] += ".1"
+                self.assertTrue(licenses.evaluate([item], scoped)[0])
+
     def test_conditional_approval_requires_obligations_scope_and_matching_expression(
         self,
     ):

@@ -1,4 +1,4 @@
-"""Run with python3 -m unittest discover -s scripts/tests."""
+"""Run with python3 -m unittest discover -s .github/scripts/tests."""
 
 import importlib.util
 import json
@@ -59,7 +59,7 @@ class ChangeSelectionTests(unittest.TestCase):
                 self.assertFalse(result["backend"])
 
     def test_ci_changes_run_everything(self):
-        for path in [".github/workflows/ci.yml", "scripts/ci_changes.py"]:
+        for path in [".github/workflows/ci.yml", ".github/scripts/ci_changes.py"]:
             self.assertTrue(all(ci_changes.classify([path]).values()))
 
     def test_license_pipeline_changes_rebuild_both_artifact_types(self):
@@ -94,6 +94,38 @@ class ChangeSelectionTests(unittest.TestCase):
         self.assertTrue(
             all(ci_changes.classify([".github/actions/setup/action.yml"]).values())
         )
+
+    def test_e2e_infrastructure_selects_browser_suite(self):
+        for path in [
+            "frontend/e2e/echo.spec.ts",
+            "frontend/e2e/fixtures/example.ts",
+            "frontend/playwright.config.ts",
+            "frontend/scripts/e2e.mjs",
+            "frontend/scripts/e2e-lifecycle.mjs",
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml",
+            "frontend/pnpm-workspace.yaml",
+            "backend/pyproject.toml",
+            "backend/uv.lock",
+            "lefthook.yml",
+            ".github/scripts/ci_required.py",
+            ".github/scripts/tests/test_ci_required.py",
+            ".github/scripts/tests/test_ci_changes.py",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(ci_changes.classify([path])["e2e"])
+
+    def test_ordinary_application_and_docs_changes_do_not_select_e2e(self):
+        for path in [
+            "frontend/src/App.tsx",
+            "backend/src/api.py",
+            "api/openapi.json",
+            "frontend/tests/App.test.tsx",
+            "docs/development.md",
+            "scripts/tests/test_check_licenses.py",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(ci_changes.classify([path])["e2e"])
 
     def test_manual_and_initial_push_run_everything(self):
         self.assertIsNone(ci_changes.changed_paths({}, "workflow_dispatch"))
@@ -136,7 +168,15 @@ class ChangeSelectionTests(unittest.TestCase):
         self.assertEqual(
             selected,
             dict.fromkeys(
-                ["backend", "frontend", "contract", "markdown", "actions", "zizmor"],
+                [
+                    "backend",
+                    "frontend",
+                    "contract",
+                    "markdown",
+                    "actions",
+                    "zizmor",
+                    "e2e",
+                ],
                 "true",
             ),
         )

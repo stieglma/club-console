@@ -1,329 +1,199 @@
 # Development guide
 
-Club Console has independent projects in `backend/` (Django/Django Ninja) and
-`frontend/` (React/TypeScript/Vite+). There is no root language package or shared
-workspace. Docker Compose currently runs PostgreSQL only, not the application.
-
-All commands below start at the **repository root** unless stated otherwise.
+`backend/` and `frontend/` are independent projects. There is no root package or
+cross-language workspace. Commands below start at the repository root unless
+stated otherwise.
 
 ## Getting started
 
 ### Prerequisites
 
-Install Git, Docker with Compose v2, and these pinned tools. Check the manifests
-and workflows when updating versions; this table is not a substitute for them.
-
-| Tool | Version | Source of truth |
-| --- | --- | --- |
-| Node.js | 26.13.1 | `frontend/.node-version`, `frontend/package.json` |
-| pnpm | 12.23.0 | `frontend/package.json` |
-| Python | 3.14.10 | `backend/.python-version` |
-| uv | 0.13.10 | `backend/pyproject.toml` |
-| Varlock CLI | 1.25.0 | Backend Poe tasks and CI |
-| Lefthook | 2.2.4 | `lefthook.yml` minimum version |
-| Gitleaks | 8.30.1 | `.github/workflows/security.yml` |
-| Zizmor | 1.33.1 | `.github/workflows/security.yml` |
-| gh-actions-lock | 0.5.1 | `.github/workflows/security.yml` |
-| Syft | 1.57.1 | License CI; needed locally only for SBOM refresh/verification |
-| markdownlint-cli2 | 0.24.0 | Global CLI; matches CI action v25.0.0 |
-
-Install Node with your preferred version manager, GitHub CLI separately, and
-Gitleaks from its upstream release for your platform. Install the remaining
-standalone tools (review downloaded installers before executing them):
+Install Git, Docker with Compose v2, and GitHub CLI. Use the Node version in
+`frontend/.node-version`; Python and application tooling are pinned in the
+component manifests and lockfiles. Install the local hook tools:
 
 ```sh
 npm install --global pnpm@12.23.0 lefthook@2.2.4 markdownlint-cli2@0.24.0
 curl -LsSf https://astral.sh/uv/0.13.10/install.sh -o /tmp/install-uv.sh
+# Review downloaded installers before executing them.
 sh /tmp/install-uv.sh
 export PATH="$HOME/.local/bin:$PATH"
 uv tool install zizmor==1.33.1
-curl -fsSL https://varlock.dev/install.sh -o /tmp/install-varlock.sh
-sh /tmp/install-varlock.sh --version=1.25.0 --dir="$HOME/.local/bin"
 gh auth login
 gh extension install github/gh-actions-lock --pin v0.5.1
-gitleaks version
 ```
 
-The standalone CLIs above are machine-level tools, including Markdownlint.
-Hooks assume `markdownlint-cli2` is already on PATH; there is no documentation
-package or workspace. Poe, Ruff, ty, and other Python development tools come
-from the backend lockfile. CI uses the Markdownlint action directly.
+Install Gitleaks from its upstream release, matching the version in
+`.github/workflows/security.yml`. Syft is also needed to generate license evidence;
+see [license checks](license-checking.md#generate-or-refresh-the-local-cache).
 
 ### Install dependencies and hooks
 
 ```sh
 (cd backend && uv python install 3.14.10 && uv sync --frozen)
 (cd frontend && pnpm install --frozen-lockfile)
+export PATH="$PWD/frontend/node_modules/.bin:$PATH"
 lefthook install
-lefthook validate
 ```
 
-Run `lefthook install` for every new clone. CI runs checks directly, without
-installing Lefthook.
+Set that PATH entry in each development terminal so backend commands and hooks
+can find the locked Varlock CLI. Refresh the [license cache](license-checking.md#generate-or-refresh-the-local-cache)
+before building. Install hooks in every clone.
 
-### Start a disposable local preview
+### Disposable local preview
 
-This route uses committed **public test fixtures**, not development secrets.
-Use it only on your own machine with synthetic data. It is not a deployment
-recipe. PostgreSQL binds to loopback port 5432; that port must be available.
-
-Start the database:
+`APP_ENV=test` uses public disposable credentials. Use only synthetic data;
+never point this profile at real data. The local PostgreSQL service needs port
+5432 and does not provide persistent storage.
 
 ```sh
 (cd backend && APP_ENV=test varlock run --inject vars -- docker compose up -d --wait)
 ```
 
-In a backend terminal, run migrations and the API with the same test profile:
+In a backend terminal:
 
 ```sh
 cd backend
-APP_ENV=test varlock run -- uv run python manage.py migrate
-APP_ENV=test varlock run -- uv run uvicorn club_console_backend.asgi:application --reload
+APP_ENV=test varlock run -- uv run --locked python manage.py migrate
+APP_ENV=test varlock run -- uv run --locked uvicorn club_console_backend.asgi:application --reload
 ```
 
-The API runs at `http://127.0.0.1:8000`. In a frontend terminal:
+In a frontend terminal:
 
 ```sh
 cd frontend
 pnpm dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). Vite proxies
-`/api/` requests to Django on port 8000, keeping browser requests same-origin.
-
-To stop, interrupt the two development servers, then remove the disposable database:
+Open the URL printed by Vite. Its `/api/` proxy targets Django on port 8000.
+After stopping both servers, remove the disposable database:
 
 ```sh
 (cd backend && APP_ENV=test varlock run --inject vars -- docker compose down --volumes)
 ```
 
-No persistent named database volume is configured. Do not rely on this Compose
-setup for data storage.
-
 ## Assembled application (one process)
 
-After installing both frozen environments and refreshing the license SBOM as
-[described below](#dependency-updates), stop any running assembled server, then:
+With the disposable database running and license evidence current:
 
 ```sh
 (cd backend && uv run --locked poe assemble)
 (cd backend && APP_ENV=test uv run --locked poe serve)
 ```
 
-Open `http://127.0.0.1:8000`. Assembly builds the frontend once, including checks
-and third-party notices, into Git-ignored `backend/build/frontend`. Serving starts
-Uvicorn without a frontend build or Node runtime requirement. For non-test use,
-omit `APP_ENV=test` and supply configuration as described below.
+Open `http://127.0.0.1:8000`. Assembly builds the frontend into ignored
+`backend/build/frontend`; Uvicorn serves it with the API. Stop the assembled
+server before rebuilding, then restart it. Keep frontend output and backend
+source on the same revision. API-only work does not require assembly.
 
-ServeStatic serves assets and notices inside the ASGI process; Django serves the
-SPA at `/` and frontend routes. API errors and missing files do not fall back to
-the SPA. Fingerprinted assets use immutable caching; the index must revalidate.
-
-Stop the server before assembling, then restart it. Keep backend source and
-frontend output on the same revision; restore both together when rolling back.
-API-only development and schema generation do not require assembly.
-
-### Local production browser smoke
-
-With the disposable PostgreSQL service running and license cache refreshed:
-
-```sh
-(cd frontend && pnpm exec playwright install chromium)
-# On Linux hosts missing browser system libraries, provision them explicitly:
-(cd frontend && pnpm exec playwright install-deps chromium)
-(cd frontend && pnpm smoke)
-```
-
-This POSIX-local test builds the app and runs Chromium against real Uvicorn,
-using disposable PostgreSQL fixtures on port 5432. It stops its server on exit.
-Diagnostics are saved under `frontend/test-results/`. Never run it against real
-data. Unit tests do not require a browser.
+For production-browser tests, see [E2E testing](testing.md). That runner provisions
+its own database rather than using the Compose service.
 
 ## Backend environment
 
-`backend/.env.schema` defines configuration, validation, defaults, and sensitive
-fields. The default profile is `development`; `DJANGO_SECRET_KEY` (at least 50
-characters) and `POSTGRES_PASSWORD` have no defaults or configured secret provider.
-For development outside the disposable preview, supply real values through an
-approved secret source or an already-injected process environment. Do not put
-secrets in commands, committed files, or a copied placeholder `.env`.
+Define configuration in `backend/.env.schema`. Outside the disposable test
+profile, supply required values through an approved secret source or process
+environment. Do not commit credentials or put them in command arguments.
 
-With those values available, start Compose and Python commands from `backend/`:
+Run Python application commands through `varlock run -- ...`. Use
+`varlock run --inject vars -- ...` for Compose only: Python requires Varlock's
+`__VARLOCK_ENV` blob. Never print that blob or resolved configuration; Varlock
+redaction does not protect application logs.
 
-```sh
-varlock load --agent
-varlock run --inject vars -- docker compose up -d --wait
-varlock run -- uv run python manage.py migrate
-varlock run -- uv run uvicorn club_console_backend.asgi:application --reload
-```
-
-Python commands need Varlock's default `__VARLOCK_ENV` blob. **Do not use
-`--inject vars` for Python application commands**; that option is for Compose.
-Never print the blob or resolved environment: it contains secrets, and in-process
-Python logs are not automatically redacted. `@sensitive` marks values for
-redaction; it does not supply or encrypt them.
-
-The schema generates `backend/src/club_console_backend/env.py`. After schema
-changes, regenerate and commit it unchanged:
+After changing the schema, regenerate and commit the typed loader:
 
 ```sh
 (cd backend && uv run --locked poe env-codegen)
 ```
 
-The generated file contains loader code and types, not secret values.
-`APP_ENV=test` explicitly loads `.env.test`, whose key/password are public,
-disposable fixtures. Never use it with real data. Offline schema export and direct
-pytest use isolated `test_settings.py` and do not need development secrets or a
-Varlock blob. Tests still need PostgreSQL and create/drop `test_club_console`;
-the database role needs CREATEDB. Test settings use fast test-only password
-hashing and a local email backend. The default application timezone is
-`Europe/Berlin`.
+Backend tests use separate test settings and need PostgreSQL, but no real secrets.
+The database role must be able to create and drop the test database.
 
 ## Checks
 
-Full gates from the root, with PostgreSQL running:
+With the disposable PostgreSQL service running:
 
 ```sh
 (cd backend && uv run --locked poe check)
 (cd frontend && pnpm build)
 markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
+python3 -m unittest discover -s .github/scripts/tests
 ```
 
-The backend aggregate validates the public test profile through Varlock, then
-runs formatting, lint, types, dead-code analysis, Django checks, migration
-freshness, tests with coverage, and package build. Frontend build runs its checks,
-API contract verification, then the production build.
+For faster iteration, use `uv run --locked poe check-static` or `poe test` from
+`backend/`, and `pnpm check` or `pnpm test` from `frontend/`. Available backend
+tasks are listed by `uv run --locked poe --help`.
 
-For quicker iteration:
-
-| Directory | Command | Purpose |
-| --- | --- | --- |
-| `backend/` | `uv run --locked poe check-static` | Environment validation, format, lint, types, dead code |
-| `backend/` | `uv run --locked poe test` | PostgreSQL tests and coverage |
-| `backend/` | `uv run --locked poe --help` | List all available tasks |
-| `frontend/` | `pnpm check` | Format, lint, types, dead code, tests |
-| `frontend/` | `pnpm test` | Unit tests and coverage |
-| Root | `markdownlint-cli2` | Lint repository Markdown |
-
-Backend fixes: `(cd backend && uv run --locked ruff format .)` and
-`(cd backend && uv run --locked ruff check --fix .)`.
-Frontend formatting: `(cd frontend && pnpm format)`.
-Markdown linting does not automatically rewrite files; fix reported issues and
-rerun. `.markdownlint-cli2.jsonc` defines rules, file discovery, and exclusions
-for dependencies, caches, and build output.
-
-### Git hooks and CI
-
-Pre-commit runs a staged secret scan unconditionally, plus applicable project
-static checks, Markdown linting, workflow audits/lock coverage, and hook-config
-validation. The Markdown hook checks all repository Markdown when Markdown or
-its configuration changes, rather than only individual staged files.
-Hooks do not auto-stage or apply fixes.
-
-Pre-push runs only the additional checks: backend Django/migration checks,
-PostgreSQL tests and package build; API contract verification and the frontend
-production build; and online workflow-lock provenance verification. It does not
-repeat pre-commit's static checks, frontend tests, Markdown lint, or offline
-workflow audits. PostgreSQL and authenticated `gh` access are required.
-CI independently runs the full applicable gates.
-
-Run the backend push-only checks with
-`(cd backend && uv run --locked poe check-integration)` and frontend push-only
-checks with `(cd frontend && pnpm api:check && pnpm build:production)`.
-
-To run hooks manually:
+Formatting:
 
 ```sh
-lefthook run pre-commit --force
-lefthook run pre-push --force
+(cd backend && uv run --locked ruff format .)
+(cd frontend && pnpm format)
 ```
 
-CI uses `scripts/ci_changes.py` to select affected application jobs. Backend
-changes also verify the API contract; frontend/API changes run frontend gates.
-Changes to CI or the selector select all jobs. Markdown has a separate job
-included in `CI required`, selected when Markdown files or the lint configuration
-change (including deleted/renamed files). When selected, it lints all repository
-Markdown. Unrelated application-only changes skip it; documentation-only PRs
-are checked without application builds. Secret scanning remains unfiltered in
-`Workflow security required`.
+### Hooks and CI
 
-## API contract
+`lefthook.yml` defines local checks. Pre-commit checks staged changes; pre-push
+runs independent build/integration gates and conditionally runs E2E. Push only the
+checked-out branch and keep the checkout clean for E2E. Backend tests need the
+Compose database; E2E additionally needs Docker and Chromium. See
+[testing policy](testing.md) for selection and prerequisites.
 
-Both frozen dependency installs are required, but no running server, database,
-or real secrets are needed:
+CI selection lives in `.github/scripts/ci_changes.py`; the stable required check
+combines selected job results. Workflow changes also require:
 
 ```sh
-(cd frontend && pnpm api:update)
-(cd frontend && pnpm api:check)
+zizmor --offline --strict-collection .github/workflows
+gh actions-lock --verify-local --fail-on-warning
 ```
 
-Commit `api/openapi.json` and all of `frontend/src/api/generated/` together.
-Never edit generated output by hand. Verification regenerates the full artifact
-tree, detects added/removed/changed output, and leaves it available for inspection.
-Schema-only export:
-
-```sh
-(cd backend && uv run --locked python scripts/export_openapi.py)
-```
-
-Use the generated SDK and response validators through a shared frontend API
-boundary, not handwritten component contracts. Browser requests stay same-origin;
-unsafe requests require a CSRF cookie and token header. Validation errors retain
-Ninja's HTTP 422 format. Treat transport, HTTP and response-contract failures
-separately, and never display raw server errors. Optional and nullable fields
-are defined by the schema: omission and explicit `null` are not interchangeable.
-
-## Dependency updates
-
-Direct dependencies are pinned in each manifest; Django stays on the 5.2 LTS
-series. Do not install both `django-types` and `django-stubs`: the pinned ty setup
-uses `django-types`.
-
-Both package managers apply a 14-day release-age floor; do not bypass it with
-broad exceptions. pnpm's strict policy also checks frozen installs. uv's cutoff
-applies to resolution, not a fresh age audit of an arbitrarily edited lockfile.
-Review every lockfile change. Production dependencies and development tooling
-also have an offline [license-policy gate](license-checking.md). Run it with
-`(cd backend && uv run --locked poe licenses)`. The shared inventory is
-`.cache/licenses/sbom.cdx.json` (CycloneDX 1.6), consumed by both policy and notices.
-It is generated, Git-ignored build data, not a committed inventory. On a fresh
-checkout, and after dependency, workflow, standalone-tool, or guarded documentation
-changes, install both frozen environments and the pinned Syft CLI, then generate
-or refresh the cache:
-
-```sh
-(cd backend && uv run --locked python ../scripts/check_licenses.py --refresh)
-```
-
-See the license guide for checksum-verified Syft installation or `--syft` for a
-non-PATH executable. Refresh fetches public metadata but never grants approval.
-Subsequent policy checks and notice builds use the cache offline. CI generates one
-SBOM with the pinned Action, checks it, retains it as the `dependency-sbom` workflow
-artifact, and shares it with both build jobs. Review the generated artifact and
-commit only policy, dependency, and source changes. Component builds also generate
-and verify original dependency license/notice bundles: the frontend serves
-`third-party/` and backend
-wheel/source archives include `_third_party_notices/`. Use
-`(cd backend && uv run --locked poe package-build)`, not bare `uv build`, when
-preparing packages so that notice generation and archive verification run.
-Release compliance is a separate, currently blocked `--release` gate; see the
-license guide before publishing artifacts.
-
-For intentional updates:
-
-```sh
-(cd backend && uv lock --upgrade && uv lock --check)
-(cd frontend && pnpm update)
-```
-
-Run both full gates afterward. Keep Vite/Vitest overrides aligned with Vite+.
-After changing workflow action references, regenerate and verify their lock:
+Run `lefthook validate` after changing hook configuration. After changing action
+references, regenerate and verify the action lock, then commit it with the workflow:
 
 ```sh
 gh actions-lock
 gh actions-lock --verify --fail-on-warning
 ```
 
-Commit both workflow and lockfile changes. Local pre-commit verification is
-offline coverage checking; pre-push and CI verify upstream provenance online.
+## API contract
+
+Both dependency environments must be installed. No running server, database or
+real secrets are required:
+
+```sh
+(cd frontend && pnpm api:update)
+(cd frontend && pnpm api:check)
+```
+
+Commit `api/openapi.json` and `frontend/src/api/generated/` together; do not edit
+generated files by hand. To export only the backend schema:
+
+```sh
+(cd backend && uv run --locked python scripts/export_openapi.py)
+```
+
+Use the generated SDK and response validators through the shared frontend API
+boundary. Browser requests stay same-origin; unsafe requests require CSRF
+protection. Treat transport, HTTP and response-contract failures separately;
+never display raw server errors.
+
+## Dependency updates
+
+Keep direct dependencies pinned and lockfiles consistent. Both package managers
+apply a 14-day release-age floor; do not bypass it. Review lifecycle scripts
+before approving them in `frontend/pnpm-workspace.yaml`.
+
+```sh
+(cd backend && uv lock --upgrade && uv lock --check)
+(cd frontend && pnpm update)
+```
+
+Django stays on the 5.2 LTS series. The backend uses `django-types`, not
+`django-stubs`. Keep Vite/Vitest overrides aligned with Vite+.
+
+After dependency or tooling changes, refresh the
+[license evidence](license-checking.md), review new terms and notices, and run
+both component gates. Use `poe package-build`, not bare `uv build`, to generate
+and verify backend notices. Publishing also requires the separate
+[release gate](license-checking.md#release-gate-and-coverage-limits).
