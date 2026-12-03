@@ -22,7 +22,8 @@ class ManualE2EResolverTests(unittest.TestCase):
         number="12",
         workflow_ref="refs/heads/main",
         sha=None,
-        repository="contributor/fork",
+        repository="owner/repo",
+        head_present=True,
     ):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"
@@ -42,8 +43,12 @@ class ManualE2EResolverTests(unittest.TestCase):
                     {
                         "head": {
                             "sha": sha if sha is not None else "a" * 40,
-                            "repo": {"full_name": repository},
-                        },
+                            "repo": {"full_name": repository}
+                            if repository is not None
+                            else None,
+                        }
+                        if head_present
+                        else None,
                     }
                 ),
             )
@@ -51,7 +56,15 @@ class ManualE2EResolverTests(unittest.TestCase):
                 patch.dict(os.environ, environment),
                 patch("subprocess.run", return_value=result) as api,
             ):
-                exec(compile(RESOLVER, str(WORKFLOW), "exec"), {})
+                try:
+                    exec(compile(RESOLVER, str(WORKFLOW), "exec"), {})
+                except SystemExit:
+                    self.assertFalse(output.exists())
+                    self.assertFalse(summary.exists())
+                    # No checkout or other subprocess may run during resolution.
+                    for call in api.call_args_list:
+                        self.assertEqual(call.args[0][:2], ["gh", "api"])
+                    raise
             return output.read_text(), summary.read_text(), api.call_args_list
 
     def test_explicit_automatic_and_manual_provisioning_stays_aligned(self):
@@ -69,16 +82,34 @@ class ManualE2EResolverTests(unittest.TestCase):
         self.assertNotIn("id-token:", manual)
         self.assertNotIn("secrets:", manual)
 
-    def test_untrusted_execution_has_no_implicit_actions_cache_writer(self):
+    def test_trusted_execution_uses_standard_pinned_setup(self):
         manual = WORKFLOW.read_text().split("  e2e:\n", 1)[1]
-        # pnpm/setup@v3.2.0 writes verification caches even with cache:false.
-        self.assertNotRegex(manual, r"uses: (?:pnpm/setup|actions/cache)@")
-        self.assertIn("enable-cache: false", manual)
-        self.assertNotIn("enable-cache: true", manual)
-        self.assertIn("run: pnpm install --frozen-lockfile", manual)
-        self.assertIn("sha256sum --check --strict", manual)
-        self.assertIn("node-v26.13.1-linux-x64.tar.xz", manual)
-        self.assertIn("exe.linux-x64-12.23.0.tgz", manual)
+        self.assertIn("uses: pnpm/setup@v3.2.0", manual)
+        self.assertIn('version: "12.23.0"', manual)
+        self.assertIn("runtime: node@26.13.1", manual)
+        self.assertIn("require-lockfile: true", manual)
+        self.assertIn("install: true", manual)
+        self.assertIn("cache: true", manual)
+        self.assertIn("enable-cache: true", manual)
+        self.assertNotIn("nodejs.org/dist/", manual)
+        self.assertNotIn("registry.npmjs.org/", manual)
+
+    def test_automatic_gate_and_aggregate_use_the_same_trust_boundary(self):
+        automatic = (WORKFLOW.parent / "ci.yml").read_text()
+        guard = (
+            "github.event_name == 'push' || "
+            "github.event.pull_request.head.repo.full_name == github.repository"
+        )
+        job = automatic.split("  e2e:\n", 1)[1].split("    name:", 1)[0]
+        normalized = " ".join(job.split()).replace("( ", "(")
+        self.assertIn(guard, normalized)
+        self.assertIn("needs.changes.outputs.e2e == 'true' &&", normalized)
+        self.assertIn("E2E_TRUSTED: ${{ " + guard + " }}", automatic)
+        resolver = WORKFLOW.read_text().split("  e2e:\n", 1)[0]
+        self.assertNotIn("uses: actions/checkout@", resolver)
+        manual = WORKFLOW.read_text().split("  e2e:\n", 1)[1]
+        self.assertIn("needs: resolve", manual)
+        self.assertIn("repository: ${{ github.repository }}", manual)
 
     def test_fresh_frontend_installs_explicitly_deny_unneeded_scripts(self):
         policy = (WORKFLOW.parents[2] / "frontend/pnpm-workspace.yaml").read_text()
@@ -104,15 +135,31 @@ class ManualE2EResolverTests(unittest.TestCase):
                     self.assertIn("cache-dependency-glob: uv.lock", setup)
                     self.assertNotIn("cache-dependency-glob: backend/", setup)
 
-    def test_fork_head_is_resolved_once_to_immutable_sha_and_reported(self):
+    def test_same_repository_head_is_resolved_once_to_immutable_sha_and_reported(self):
         output, summary, calls = self.resolve()
         self.assertIn("sha=" + "a" * 40, output)
-        self.assertIn("repository=contributor/fork", output)
+        self.assertIn("repository=owner/repo", output)
         self.assertIn("number=12", output)
         self.assertIn("PR #12", summary)
         self.assertIn("a" * 40, summary)
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].args[0], ["gh", "api", "repos/owner/repo/pulls/12"])
+
+    def test_fork_missing_and_lookalike_repositories_are_rejected_before_outputs(self):
+        for args in [
+            {"repository": "contributor/fork"},
+            {"repository": "owner/repo-fork"},
+            {"repository": "OWNER/repo"},
+            {"repository": None},
+            {"head_present": False},
+        ]:
+            with (
+                self.subTest(args=args),
+                self.assertRaisesRegex(
+                    SystemExit, "Only same-repository PR heads are trusted"
+                ),
+            ):
+                self.resolve(**args)
 
     def test_untrusted_dispatch_ref_and_invalid_numbers_are_rejected(self):
         for args in [

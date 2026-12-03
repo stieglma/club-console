@@ -77,9 +77,9 @@ not a performance promise.
 | --- | --- | --- |
 | `pnpm e2e` / `pnpm smoke` | Explicit, always builds a complete app | Current working files |
 | Installed Git pre-push hook | Non-doc outgoing changes; once across all refs | Clean current HEAD only |
-| Automatic PR CI | Test-infrastructure changes only | Normal PR merge revision |
+| Automatic PR CI | Same-repository test-infrastructure changes only; forks skip | Normal PR merge revision |
 | Push to main CI | Same infrastructure selection (all if range unknown) | Pushed revision |
-| Manual PR workflow | Explicit PR number, including forks | Resolved immutable PR head SHA |
+| Manual PR workflow | Explicit same-repository PR number; forks rejected | Resolved immutable PR head SHA |
 
 ### Automatic CI selection
 
@@ -105,8 +105,11 @@ select all gates conservatively. A selected E2E run builds both halves even for
 backend-only or test-only changes. No build-artifact plumbing or shared DB exists.
 
 The E2E job is a dependency of stable **CI required**. Its failure or
-cancellation fails the aggregate. An intentional unselected skip passes; a
-selected but unexpectedly skipped E2E job fails. Other existing gates remain.
+cancellation fails the aggregate. An intentional unselected or fork-PR skip
+passes; a selected but unexpectedly skipped same-repository E2E job fails.
+Automatic PR E2E requires the head repository's full name to equal the target
+repository exactly. Main pushes retain path-selected E2E. Other existing gates
+remain unchanged.
 
 ### Manual PR dispatch and security
 
@@ -118,26 +121,30 @@ number. CLI equivalent (substitute a real number):
 gh workflow run e2e-manual.yml --ref main -f pr=12
 ```
 
-The trusted default-branch resolver validates the number and reads the PR API,
-including fork PRs, without checking out or executing PR code. It snapshots the
-current immutable head SHA and repository; the browser job checks out that SHA
-and verifies `git rev-parse HEAD`. A later PR update does not change what this
-run tests. The resolution summary and E2E job summary record PR number and SHA;
-inspect that SHA rather than assuming the workflow run's default-branch SHA is
-the tested commit. Deleted/unavailable fork heads fail explicitly.
+The trusted default-branch resolver validates the number and reads the PR API
+without checking out or executing PR code. It requires the API head repository's
+full name to equal the target repository exactly: forks, missing heads and
+lookalike names are rejected before checkout or execution. It snapshots the
+current immutable head SHA; the browser job checks out that SHA from the target
+repository and verifies `git rev-parse HEAD`. A later PR update does not change
+what this run tests. The resolution summary and E2E job summary record PR number
+and SHA; inspect that SHA rather than assuming the workflow run's default-branch
+SHA is the tested commit. Missing or invalid SHAs fail explicitly.
 
-The execution job has read-only contents permission, no secrets, no OIDC, no
-persisted checkout credentials and no dependency cache save/restore. Only the
-separate resolver has read-only PR API access. Untrusted PR code runs on an
-isolated hosted runner, never through `pull_request_target` or a privileged
+The solo developer trusts principals who can push branches to this repository.
+This same-repository boundary applies to both automatic and manual browser jobs;
+fork E2E is not supported. Trusted same-repository code uses normal dependency
+caching and the existing pinned `pnpm/setup` action, which provisions both Node.js
+and pnpm and installs frozen frontend dependencies. The strict explicit deny-script
+policy and 14-day release-age floor remain in force.
+
+The execution job has read-only contents permission, no secrets, no OIDC and no
+persisted checkout credentials. Only the separate resolver has read-only PR API
+access. Execution uses a hosted runner, never `pull_request_target` or a privileged
 follow-up workflow. Inputs and API metadata are not interpolated into shell
-source. The workflow and installation steps come from the trusted dispatch revision,
-while app/test source and frozen dependencies come from the resolved head. Actions
-are covered by the committed provenance lock. Node.js and the native pnpm executable
-are downloaded at exact versions with committed SHA-256 checksums in both E2E jobs.
-Do not replace this bootstrap with `pnpm/setup` merely using `cache: false`:
-version 3.2.0 still reads and writes its lockfile-verification cache in that mode,
-which exposes default-branch cache state to manually selected PR code.
+source. The workflow and installation steps come from the trusted dispatch
+revision, while app/test source and frozen dependencies come from the resolved
+head. Actions are covered by the committed provenance lock.
 
 Automatic/manual jobs deliberately duplicate only provisioning/execution/artifact
 YAML: local reusable workflow calls cause incompatible findings in the pinned
