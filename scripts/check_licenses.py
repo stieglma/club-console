@@ -48,6 +48,39 @@ def read_yaml(path: Path) -> list[dict]:
     return list(yaml.safe_load_all(path.read_text()))
 
 
+def evidence_source(root: Path, path: str) -> bytes:
+    """Ignore guide prose, but retain every fenced example as a tooling input.
+
+    Installation commands and reviewed guide pins must stay in fenced blocks.
+    Hash all blocks, not just known pins, so new downloads also invalidate evidence.
+    Other license inputs remain byte-for-byte fingerprints.
+    """
+    content = (root / path).read_bytes()
+    if path != "docs/development.md":
+        return content
+    blocks: list[str] = []
+    lines: list[str] | None = None
+    marker = ""
+    for line in content.decode().splitlines(keepends=True):
+        if lines is None:
+            opening = re.fullmatch(r" {0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n?", line)
+            if opening:
+                marker = opening[1]
+                lines = []
+        elif re.fullmatch(
+            rf" {{0,3}}{re.escape(marker[0])}{{{len(marker)},}}[ \t]*\r?\n?", line
+        ):
+            blocks.append("".join(lines))
+            lines = None
+        else:
+            lines.append(line)
+    if lines is not None:
+        raise LicenseError(f"Unclosed code fence in {path}")
+    if not blocks:
+        raise LicenseError(f"No fenced tooling examples in {path}")
+    return json.dumps(blocks, ensure_ascii=False).encode()
+
+
 def fingerprints(root: Path) -> dict[str, str]:
     paths = [
         "LICENSE",
@@ -77,7 +110,7 @@ def fingerprints(root: Path) -> dict[str, str]:
         for p in (root / ".github/actions").rglob("*")
         if p.is_file()
     ]
-    return {p: digest((root / p).read_bytes()) for p in sorted(paths)}
+    return {p: digest(evidence_source(root, p)) for p in sorted(paths)}
 
 
 def closure(roots: list[str], edges: dict[str, list[str]]) -> set[str]:
@@ -423,7 +456,12 @@ def check_tools(root: Path, policy: dict) -> list[dict]:
             raise LicenseError(f"Undocumented standalone tool: {tool['id']}")
         references = [(tool["source"], tool["pin"])] + tool.get("references", [])
         for path, pin in references:
-            source = (root / path).read_text()
+            content = evidence_source(root, path).decode()
+            source = (
+                "\n".join(json.loads(content))
+                if path == "docs/development.md"
+                else content
+            )
             matches = (
                 source.strip() == pin if path.endswith("-version") else pin in source
             )

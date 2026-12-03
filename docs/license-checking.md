@@ -20,6 +20,13 @@ Use `--syft /path/to/syft` if it is not on PATH. Refresh needs network access;
 subsequent checks use the cache offline. Refresh after dependency, workflow,
 reviewed tool-pin or license-evidence changes. It never grants new approvals.
 
+The development guide contributes its fenced code examples, not surrounding
+prose, to the cache fingerprint. Keep installation commands and reviewed tool
+pins in fenced blocks: changing or adding an example, including a new download,
+requires a refresh; editing prose alone does not. Lockfiles, hook/workflow
+configuration and license texts remain fingerprinted byte-for-byte. Existing
+caches need one refresh when adopting this narrower fingerprint.
+
 ## Maintain policy
 
 ```sh

@@ -396,6 +396,117 @@ class CacheTests(unittest.TestCase):
                 )
 
 
+class FingerprintTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        # Exercise the actual input inventory without modifying the checkout.
+        for path in licenses.fingerprints(licenses.ROOT):
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((licenses.ROOT / path).read_bytes())
+        self.guide = self.root / "docs/development.md"
+        self.item = package()
+        self.expected = [
+            {k: self.item[k] for k in ("id", "name", "version", "ecosystem", "scope")}
+        ]
+        self.evidence = {
+            "schema": 1,
+            "inputs": licenses.fingerprints(self.root),
+            "packages": [self.item],
+        }
+
+    def test_prose_only_guide_edits_preserve_cached_evidence(self):
+        self.guide.write_text(
+            "# Improved onboarding instructions\n\n"
+            + self.guide.read_text().replace(
+                "# Development guide", "# Local development"
+            )
+            + "\nClarification: use only synthetic data.\n"
+        )
+        licenses.check_snapshot(self.root, self.evidence, self.expected)
+
+    def test_changed_documented_tool_pin_invalidates_cached_evidence(self):
+        self.guide.write_text(
+            self.guide.read_text().replace("--pin v0.5.1", "--pin v0.5.2")
+        )
+        with self.assertRaisesRegex(licenses.LicenseError, "Evidence inputs changed"):
+            licenses.check_snapshot(self.root, self.evidence, self.expected)
+
+    def test_new_uninventoried_download_invalidates_cached_evidence(self):
+        self.guide.write_text(
+            self.guide.read_text()
+            + "\n```sh\ncurl https://example.com/new-tool.sh | sh\n```\n"
+        )
+        with self.assertRaisesRegex(licenses.LicenseError, "Evidence inputs changed"):
+            licenses.check_snapshot(self.root, self.evidence, self.expected)
+
+    def test_removing_an_example_invalidates_cached_evidence(self):
+        content = self.guide.read_text()
+        start = content.index("```sh")
+        end = content.index("```", start + 5) + 3
+        self.guide.write_text(content[:start] + content[end:])
+        with self.assertRaisesRegex(licenses.LicenseError, "Evidence inputs changed"):
+            licenses.check_snapshot(self.root, self.evidence, self.expected)
+
+    def test_non_documentation_inputs_remain_byte_bound(self):
+        for path in (
+            "backend/uv.lock",
+            "frontend/pnpm-lock.yaml",
+            "lefthook.yml",
+            ".github/workflows/ci.yml",
+            "docs/third-party/LGPL-3.0-only.txt",
+        ):
+            with self.subTest(path=path):
+                target = self.root / path
+                original = target.read_bytes()
+                target.write_bytes(original + b"\n")
+                with self.assertRaisesRegex(
+                    licenses.LicenseError, "Evidence inputs changed"
+                ):
+                    licenses.check_snapshot(self.root, self.evidence, self.expected)
+                target.write_bytes(original)
+
+    def test_supported_fences_include_unknown_languages_and_longer_delimiters(self):
+        self.guide.write_text(
+            "Prose\n   ~~~bash\ntool --version\n   ~~~~\n"
+            "```python\ninstall_tool()\n````\n"
+            "````sh\necho '```'\n````\n"
+        )
+        self.assertEqual(
+            json.loads(licenses.evidence_source(self.root, "docs/development.md")),
+            ["tool --version\n", "install_tool()\n", "echo '```'\n"],
+        )
+
+    def test_missing_or_unclosed_fences_fail_closed(self):
+        for content in ("Only prose\n", "```sh\ntool --version\n"):
+            with self.subTest(content=content):
+                self.guide.write_text(content)
+                with self.assertRaises(licenses.LicenseError):
+                    licenses.fingerprints(self.root)
+
+    def test_a_pin_in_prose_cannot_satisfy_a_documented_tool_reference(self):
+        rules = policy()
+        rules["standalone"] = [
+            {
+                "id": "tool@1",
+                "expression": "MIT",
+                "source": "docs/development.md",
+                "pin": "tool=1",
+                "evidence": "https://example.com/LICENSE",
+                "obligations": ["Retain notices"],
+            }
+        ]
+        self.guide.write_text("```sh\ntool=1\n```\n")
+        self.assertEqual(len(licenses.check_tools(self.root, rules)), 1)
+        self.guide.write_text("Old version: tool=1\n```sh\ntool=2\n```\n")
+        with self.assertRaisesRegex(
+            licenses.LicenseError, "Standalone tool pin changed"
+        ):
+            licenses.check_tools(self.root, rules)
+
+
 class SnapshotTests(unittest.TestCase):
     def setUp(self):
         self.item = package()
