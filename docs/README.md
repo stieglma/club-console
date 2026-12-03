@@ -1,13 +1,10 @@
 # Club Console
 
-Club Console is a modern online club and association management system
-(*Vereinsverwaltung*) designed for German clubs and non-profit organizations.
+Club Console is a club and association management system (*Vereinsverwaltung*)
+for German clubs and non-profit organizations.
 
-**Status:** early development. The repository currently contains a Django API
-scaffold and a React echo form integrated through the generated SDK, with
-backend-owned static delivery, not a usable club management system.
-The features below are planned, not implemented. It is not ready for production
-or real member data.
+**Status:** early development, not ready for production or real member data.
+The capabilities below are planned, not implemented.
 
 ## Roadmap / planned features
 
@@ -48,28 +45,21 @@ or real member data.
 - User management and authentication
 - Audit logging
 
-The roadmap describes intended capabilities, not delivery dates or a guarantee
-of regulatory compliance. Soft deletion alone does not fulfill GDPR erasure
-requirements.
+The roadmap is not a guarantee of regulatory compliance; soft deletion alone
+does not fulfill GDPR erasure requirements.
 
 ## Quick start
 
-There is no packaged release or Docker-only application deployment yet. To try
-the scaffold locally, you need Git, Node.js/pnpm, Python/uv, Varlock, and Docker
-with Compose v2 for PostgreSQL.
-
-Follow the [development getting-started guide](development.md#getting-started)
-for pinned tool versions, installation commands, and separate backend/frontend
-terminals, or the [one-process assembled preview](development.md#assembled-application-one-process).
-It includes an explicitly disposable test profile for a local preview; never use
-that profile with real data.
+Follow the [development guide](development.md#getting-started) for local setup
+or the [assembled preview](development.md#assembled-application-one-process).
+There is no supported deployment package yet.
 
 ## Contributing and documentation
 
 - [Contributing](CONTRIBUTING.md): proposing changes and preparing a pull request
 - [Development](development.md): setup, commands, environment, and checks
 - [Code conventions](code-conventions.md): coding and documentation guidance
-- [Agent guidance](../AGENTS.md): repository context for coding assistants
+- [E2E testing](testing.md): coverage policy and execution
 - [Security policy](SECURITY.md): private vulnerability reporting and data policy
 
 ## License

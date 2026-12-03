@@ -1,39 +1,33 @@
 # Code conventions
 
-## Hooks
+## Types and boundaries
 
-Use Lefthook for pre-commit checks. Install the hooks with `lefthook install`
-after cloning; setup and check commands are in the
-[development guide](development.md#checks).
+Keep Python and TypeScript strictly typed. Avoid `Any`/`any`, unchecked casts
+and type-checker suppressions. Validate untrusted input at boundaries rather
+than asserting its type.
 
-## Types
-
-Keep Python and TypeScript as strictly typed as possible. Annotate interfaces,
-handle missing values explicitly, and avoid `Any`/`any`, unchecked casts, and
-type-checker suppressions. Validate untrusted input rather than asserting its type.
+Use the generated API client and validators through a shared frontend API
+boundary, not handwritten component contracts.
 
 ## Generated files
 
-Change the source, not the generated output. The current build tracks the API
-schema, generated client, and Varlock module so changes are reviewable and builds
-can consume them without running generators. Regenerate them using the
-[development commands](development.md#api-contract).
+Change the source, then regenerate the API schema/client or typed Varlock loader
+using the [development commands](development.md). Commit generated changes with
+their source; do not edit generated output by hand.
 
-## Secrets
+## Configuration and security
 
-Use Varlock for secrets and environment configuration. Define configuration in
-`backend/.env.schema` and access it through the generated typed `ENV` interface.
-Run Python application commands through `varlock run -- ...`.
+Define backend configuration in `backend/.env.schema` and access it through the
+generated typed `ENV` interface. Run Python application commands through
+`varlock run -- ...`.
 
-## Security and data
-
-- Do not log secrets, resolved environment blobs, member payment details, or
-  private documents. Redaction annotations are not automatic application logging
-  protection.
-- Keep workflow permissions minimal, action references locked, and PR checks free
-  of real application credentials.
+Never log secrets, resolved environment blobs, payment details or private
+documents. Redaction annotations do not protect application logs. Keep workflow
+permissions minimal, action references locked, and PR checks free of real
+application credentials.
 
 ## Documentation
 
-Keep documentation in `docs/`; only the root `AGENTS.md` is an entry point for
-coding assistants. The legal `LICENSE` file remains at the root.
+Keep human-facing documentation in `docs/`, focused on durable decisions and
+non-obvious operational requirements. Do not duplicate configuration, test
+inventories or implementation history. Legal texts retain their required locations.

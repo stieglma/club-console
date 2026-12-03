@@ -7,8 +7,7 @@ explicit `test.step('Given …')`, `When …` and `Then …` phases.
 
 Cover meaningful user journeys through the production frontend and real backend.
 Keep business-rule permutations and validation edge cases in frontend/backend
-unit or integration tests. Use only synthetic data; add persistence assertions
-and isolated domain fixtures when the feature needs them.
+unit or integration tests. Use synthetic data and isolated fixtures.
 
 ## Running locally
 
@@ -24,8 +23,8 @@ Testcontainers cleanup support must be available.
 ```
 
 The runner owns its disposable PostgreSQL container, builds the production app,
-and cleans up its server and database. Never point it at real data. Do not run
-other builds, assembly or API generation concurrently in the same checkout.
+and cleans up its server and database. Do not run other builds, assembly or API
+generation concurrently in the same checkout.
 `pnpm smoke` is an alias for `pnpm e2e`.
 
 ## Execution
@@ -36,12 +35,10 @@ other builds, assembly or API generation concurrently in the same checkout.
 - **PR CI:** run when E2E tests, infrastructure or relevant dependencies change;
   ordinary application-only changes do not select it. See `.github/scripts/ci_changes.py`
   for the authoritative paths. Main pushes use the same selection.
-- No manual dispatch workflow. On-demand execution and outside-contributor policy
-  are deferred until needed.
 
-The solo developer intentionally relies on installed pre-push hooks for ordinary
-application changes. Bot/web edits do not run hooks. Revisit this policy when the
-contributor model changes, not merely because hooks can technically be bypassed.
+Ordinary application changes rely on the solo developer's installed pre-push
+hooks. Bot/web edits do not run those hooks. Revisit coverage when adding
+contributors.
 
 ## Pre-push constraints
 
@@ -56,6 +53,5 @@ PostgreSQL service; the E2E runner does not provision that service.
 ## Failures
 
 See `frontend/test-results/` and `frontend/playwright-report/` locally, or the
-failed CI job's diagnostic artifact. Do not put real data, secrets or resolved
-configuration into fixtures, logs or uploaded artifacts. Keep failures visible;
-do not mask flaky tests with retries.
+failed CI job's diagnostic artifact. Keep failures visible; do not mask flaky
+tests with retries.
