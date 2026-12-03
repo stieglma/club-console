@@ -107,14 +107,13 @@ class ChangeSelectionTests(unittest.TestCase):
             "frontend/pnpm-workspace.yaml",
             "backend/pyproject.toml",
             "backend/uv.lock",
-            ".github/workflows/e2e-manual.yml",
             "scripts/pre_push.py",
             ".lefthook/pre-push/verified-push",
             "lefthook.yml",
             "scripts/ci_required.py",
             "scripts/tests/test_pre_push.py",
             "scripts/tests/test_ci_required.py",
-            "scripts/tests/test_e2e_manual.py",
+            "scripts/tests/test_e2e_ci.py",
             "scripts/tests/test_ci_changes.py",
         ]:
             with self.subTest(path=path):

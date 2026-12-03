@@ -138,7 +138,7 @@ Django/Uvicorn. No Compose database is needed; an existing preview database on
 ```
 
 `pnpm smoke` remains an alias. See [the E2E strategy](testing.md) for the initial
-journeys, diagnostics, strict pre-push revision policy, and manual PR dispatch.
+journeys, diagnostics, strict pre-push revision policy, and PR CI selection.
 
 ## Backend environment
 

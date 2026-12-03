@@ -271,15 +271,9 @@ jobs:
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
             -Dsonar.qualitygate.wait=true
 
-  # Provisioning is intentionally explicit in both CI/manual workflows for
-  # analyzer/Syft compatibility. Keep these steps aligned; pnpm e2e owns logic.
   e2e:
     needs: changes
-    # Branch push access is trusted; fork PRs intentionally skip browser execution.
-    if: >-
-      needs.changes.outputs.e2e == 'true' &&
-      (github.event_name == 'push' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
+    if: needs.changes.outputs.e2e == 'true'
     name: Chromium / assembled app / disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -382,5 +376,4 @@ jobs:
       - name: Require successful applicable jobs
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-          E2E_TRUSTED: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
         run: python3 scripts/ci_required.py

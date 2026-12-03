@@ -77,9 +77,8 @@ not a performance promise.
 | --- | --- | --- |
 | `pnpm e2e` / `pnpm smoke` | Explicit, always builds a complete app | Current working files |
 | Installed Git pre-push hook | Non-doc outgoing changes; once across all refs | Clean current HEAD only |
-| Automatic PR CI | Same-repository test-infrastructure changes only; forks skip | Normal PR merge revision |
+| Automatic PR CI | Test-infrastructure changes only | Normal PR merge revision |
 | Push to main CI | Same infrastructure selection (all if range unknown) | Pushed revision |
-| Manual PR workflow | Explicit same-repository PR number; forks rejected | Resolved immutable PR head SHA |
 
 ### Automatic CI selection
 
@@ -90,12 +89,10 @@ not a performance promise.
 - `frontend/playwright.config.ts`.
 - `frontend/package.json`, `frontend/pnpm-lock.yaml`,
   `frontend/pnpm-workspace.yaml`, `backend/pyproject.toml`, `backend/uv.lock`.
-- `.github/workflows/ci.yml`, `.github/workflows/e2e-manual.yml`, or
-  `.github/actions/**`.
+- `.github/workflows/ci.yml` or `.github/actions/**`.
 - `scripts/ci_changes.py`, `scripts/ci_required.py`, `scripts/pre_push.py`,
   `lefthook.yml`, `.lefthook/pre-push/**`, and their source-named `scripts/tests/test_ci_changes.py`,
-  `test_ci_required.py`, `test_pre_push.py`, plus `test_e2e_manual.py` resolver
-  tests.
+  `test_ci_required.py`, `test_pre_push.py`, plus `test_e2e_ci.py` setup tests.
 
 Ordinary UI/API/domain changes, API contract changes, and unit tests alone do not
 select automatic E2E. Dependency declarations/locks are included because they
@@ -105,60 +102,28 @@ select all gates conservatively. A selected E2E run builds both halves even for
 backend-only or test-only changes. No build-artifact plumbing or shared DB exists.
 
 The E2E job is a dependency of stable **CI required**. Its failure or
-cancellation fails the aggregate. An intentional unselected or fork-PR skip
-passes; a selected but unexpectedly skipped same-repository E2E job fails.
-Automatic PR E2E requires the head repository's full name to equal the target
-repository exactly. Main pushes retain path-selected E2E. Other existing gates
-remain unchanged.
+cancellation fails the aggregate. An intentional unselected skip passes; a
+selected but unexpectedly skipped E2E job fails. Other existing gates remain.
 
-### Manual PR dispatch and security
+### Scope and setup
 
-After the workflows reach the default branch, open **Actions → Manual PR
-production E2E → Run workflow**, select the default branch and enter the PR
-number. CLI equivalent (substitute a real number):
+There is no manual PR dispatch workflow or PR-head resolver. PR CI tests the
+normal merge revision, records its SHA, and uses the same `pnpm e2e` runner as
+the local hook. Rerunning an already-selected CI job uses GitHub's normal rerun
+controls; it does not select E2E for an otherwise unselected PR.
 
-```sh
-gh workflow run e2e-manual.yml --ref main -f pr=12
-```
+The existing pinned `pnpm/setup` action provisions Node.js and pnpm and installs
+frozen frontend dependencies with normal caching. Explicit dependency-script
+review and the 14-day release-age policy remain in force. E2E uses a hosted
+runner with read-only contents permission, no secrets or OIDC, and no persisted
+checkout credentials. No `pull_request_target`, privileged follow-up workflow,
+or analyzer exception is needed.
 
-The trusted default-branch resolver validates the number and reads the PR API
-without checking out or executing PR code. It requires the API head repository's
-full name to equal the target repository exactly: forks, missing heads and
-lookalike names are rejected before checkout or execution. It snapshots the
-current immutable head SHA; the browser job checks out that SHA from the target
-repository and verifies `git rev-parse HEAD`. A later PR update does not change
-what this run tests. The resolution summary and E2E job summary record PR number
-and SHA; inspect that SHA rather than assuming the workflow run's default-branch
-SHA is the tested commit. Missing or invalid SHAs fail explicitly.
-
-The solo developer trusts principals who can push branches to this repository.
-This same-repository boundary applies to both automatic and manual browser jobs;
-fork E2E is not supported. Trusted same-repository code uses normal dependency
-caching and the existing pinned `pnpm/setup` action, which provisions both Node.js
-and pnpm and installs frozen frontend dependencies. The strict explicit deny-script
-policy and 14-day release-age floor remain in force.
-
-The execution job has read-only contents permission, no secrets, no OIDC and no
-persisted checkout credentials. Only the separate resolver has read-only PR API
-access. Execution uses a hosted runner, never `pull_request_target` or a privileged
-follow-up workflow. Inputs and API metadata are not interpolated into shell
-source. The workflow and installation steps come from the trusted dispatch
-revision, while app/test source and frozen dependencies come from the resolved
-head. Actions are covered by the committed provenance lock.
-
-Automatic/manual jobs deliberately duplicate only provisioning/execution/artifact
-YAML: local reusable workflow calls cause incompatible findings in the pinned
-Zizmor/actionlint/Syft toolchain. A regression test keeps both recipes aligned;
-all application lifecycle and test logic stays in the same `pnpm e2e` runner and
-suite. No analyzer exclusions or license-scanner exceptions are required.
-
-Manual dispatch produces an Actions run/summary, not a required check claiming to
-run on the PR merge commit. It does not replace or post a misleading automatic
-**CI required** status. Compare the recorded head SHA before using it as review
-evidence. The solo developer intentionally uses installed hooks; bot and web
-edits do not run hooks and can use this dispatch. Do not expand to every-PR or
-nightly E2E solely because hooks can technically be bypassed. Revisit this policy
-when the contributor model changes.
+The project currently has one developer who intentionally follows installed
+pre-push hooks. Bot and web edits do not run those hooks; their PRs receive the
+same path-selected CI as other changes. On-demand dispatch and outside-contributor
+policy are deferred until there is a concrete need. Do not add every-PR or nightly
+E2E solely because hooks can technically be bypassed.
 
 ## Strict pre-push policy
 

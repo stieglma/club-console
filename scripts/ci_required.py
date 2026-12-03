@@ -4,7 +4,7 @@ import json
 import os
 
 
-def require_success(results: dict, e2e_trusted: bool = True) -> None:
+def require_success(results: dict) -> None:
     failed = [
         name
         for name, job in results.items()
@@ -14,15 +14,11 @@ def require_success(results: dict, e2e_trusted: bool = True) -> None:
         raise ValueError(f"Required CI jobs failed or were cancelled: {failed}")
     if (
         results["changes"]["outputs"]["e2e"] == "true"
-        and e2e_trusted
         and results["e2e"]["result"] != "success"
     ):
         raise ValueError("Selected E2E job did not succeed (unexpected skip)")
 
 
 if __name__ == "__main__":
-    require_success(
-        json.loads(os.environ["JOB_RESULTS"]),
-        e2e_trusted=os.environ["E2E_TRUSTED"] == "true",
-    )
+    require_success(json.loads(os.environ["JOB_RESULTS"]))
     print("All applicable CI jobs passed; unrelated jobs were skipped.")

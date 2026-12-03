@@ -30,14 +30,6 @@ class RequiredTests(unittest.TestCase):
             with self.subTest(result=result), self.assertRaises(ValueError):
                 ci_required.require_success(self.results(result=result))
 
-    def test_fork_skip_passes_but_failure_or_cancellation_still_fails(self):
-        ci_required.require_success(self.results(result="skipped"), e2e_trusted=False)
-        for result in ["failure", "cancelled"]:
-            with self.subTest(result=result), self.assertRaises(ValueError):
-                ci_required.require_success(
-                    self.results(result=result), e2e_trusted=False
-                )
-
     def test_failed_or_skipped_selector_fails(self):
         for result in ["failure", "skipped"]:
             results = self.results()
