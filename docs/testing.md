@@ -30,8 +30,9 @@ other builds, assembly or API generation concurrently in the same checkout.
 
 ## Execution
 
-- **Pre-push:** run E2E for any non-documentation change across the entire outgoing
-  range. Only `docs/**` and Markdown files count as documentation-only.
+- **Pre-push:** Lefthook selects E2E from the current branch's push-file diff,
+  excluding `docs/**` and Markdown. A first push without tracking history may
+  select all tracked files.
 - **PR CI:** run when E2E tests, infrastructure or relevant dependencies change;
   ordinary application-only changes do not select it. See `scripts/ci_changes.py`
   for the authoritative paths. Main pushes use the same selection.
@@ -44,13 +45,10 @@ contributor model changes, not merely because hooks can technically be bypassed.
 
 ## Pre-push constraints
 
-Install hooks with `lefthook install`. For a selected E2E push:
-
-- Outgoing code tips must equal checked-out `HEAD`; push other tips separately.
-- Tracked files and the index must be clean. Non-ignored untracked application
-  files are rejected because they could alter the tested build.
-- Multiple refs at the same code tip run the suite once. Missing prerequisites
-  fail the push rather than silently skipping E2E.
+Install hooks with `lefthook install` and push only the checked-out branch.
+E2E requires a clean working tree, including the index and non-ignored untracked
+files. Commit or stash changes first. Missing prerequisites fail the push rather
+than silently skipping E2E.
 
 Existing backend integration gates still need their separate disposable test
 PostgreSQL service; the E2E runner does not provision that service.

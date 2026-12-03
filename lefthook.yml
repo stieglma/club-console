@@ -33,11 +33,24 @@ pre-commit:
       glob: lefthook.yml
       run: lefthook validate
 
-# A script (not a command) avoids Lefthook's implicit current-branch push-file
-# filter. One stdin consumer receives ALL refs, including deletions/other tips.
-# The orchestrator serializes independent gates before one E2E assembly.
+# Push the checked-out branch. Fail fast and serialize shared build output.
 pre-push:
-  scripts:
-    verified-push:
-      runner: sh
-      use_stdin: true
+  piped: true
+  commands:
+    actions-lock:
+      priority: 1
+      run: gh actions-lock --verify --fail-on-warning
+    backend-integration-and-build:
+      priority: 2
+      run: cd backend && uv run --locked poe check-integration
+    frontend-contract-and-build:
+      priority: 3
+      run: cd frontend && pnpm api:check && pnpm build:production
+    e2e:
+      priority: 4
+      exclude:
+        - "docs/**"
+        - "**/*.[mM][dD]"
+      run: |
+        test -z "$(git status --porcelain)" || { echo "Commit or stash changes before E2E."; exit 1; }
+        cd frontend && pnpm e2e

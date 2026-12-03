@@ -46,7 +46,6 @@ def classify(paths: list[str]) -> dict[str, bool]:
                 "frontend/e2e/",
                 "frontend/scripts/e2e",
                 ".github/actions/",
-                ".lefthook/pre-push/",
             )
         )
         or path
@@ -60,11 +59,10 @@ def classify(paths: list[str]) -> dict[str, bool]:
             ".github/workflows/ci.yml",
             "scripts/ci_changes.py",
             "scripts/ci_required.py",
-            "scripts/pre_push.py",
             "scripts/tests/test_ci_changes.py",
             "scripts/tests/test_ci_required.py",
             "scripts/tests/test_e2e_ci.py",
-            "scripts/tests/test_pre_push.py",
+            "scripts/tests/test_pre_push_config.py",
             "lefthook.yml",
         }
         for path in paths

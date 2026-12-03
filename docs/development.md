@@ -138,7 +138,7 @@ Django/Uvicorn. No Compose database is needed; an existing preview database on
 ```
 
 `pnpm smoke` remains an alias. See [the E2E strategy](testing.md) for the initial
-journeys, diagnostics, strict pre-push revision policy, and PR CI selection.
+journeys, diagnostics, pre-push policy, and PR CI selection.
 
 ## Backend environment
 
@@ -230,7 +230,7 @@ notice generation, frontend build and E2E assembly cannot race in the hook.
 E2E assembly currently includes the full frontend build/check sequence.
 PostgreSQL for backend integration, authenticated `gh`, Docker and Chromium are
 required. Missing tools fail rather than skip. CI independently runs its selected
-gates; see [testing and strict ref constraints](testing.md).
+gates; see [testing policy](testing.md).
 
 Run the backend push-only checks with
 `(cd backend && uv run --locked poe check-integration)` and frontend push-only
