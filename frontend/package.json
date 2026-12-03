@@ -37,18 +37,18 @@
     "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "@vitest/coverage-v8": "5.1.0",
-    "fallow": "3.43.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "fallow": "3.43.2",
     "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3",
-    "vite-plus": "1.6.0"
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
   },
   "engines": {
     "node": "26.13.1"
