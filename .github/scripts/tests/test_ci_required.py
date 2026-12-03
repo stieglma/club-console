@@ -5,8 +5,7 @@ import unittest
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
-    "ci_required",
-    Path(__file__).resolve().parents[2] / ".github/scripts/ci_required.py",
+    "ci_required", Path(__file__).resolve().parents[1] / "ci_required.py"
 )
 assert SPEC and SPEC.loader
 ci_required = importlib.util.module_from_spec(SPEC)

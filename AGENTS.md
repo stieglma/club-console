@@ -49,6 +49,7 @@ From the root, with the disposable PostgreSQL service running:
 (cd frontend && pnpm build)
 markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
+python3 -m unittest discover -s .github/scripts/tests
 ```
 
 For workflow changes, also run `zizmor --offline --strict-collection

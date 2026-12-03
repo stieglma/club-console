@@ -189,6 +189,7 @@ Full gates from the root, with PostgreSQL running:
 (cd frontend && pnpm build)
 markdownlint-cli2
 python3 -m unittest discover -s scripts/tests
+python3 -m unittest discover -s .github/scripts/tests
 ```
 
 The backend aggregate validates the public test profile through Varlock, then

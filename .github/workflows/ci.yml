@@ -25,7 +25,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Test change selection
-        run: python3 -m unittest discover -s scripts/tests
+        run: |
+          python3 -m unittest discover -s scripts/tests
+          python3 -m unittest discover -s .github/scripts/tests
       - name: Select affected jobs
         id: filter
         run: python3 .github/scripts/ci_changes.py

@@ -1,4 +1,4 @@
-"""Run with python3 -m unittest discover -s scripts/tests."""
+"""Run with python3 -m unittest discover -s .github/scripts/tests."""
 
 import importlib.util
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
-    "ci_changes", Path(__file__).resolve().parents[2] / ".github/scripts/ci_changes.py"
+    "ci_changes", Path(__file__).resolve().parents[1] / "ci_changes.py"
 )
 assert SPEC is not None and SPEC.loader is not None
 ci_changes = importlib.util.module_from_spec(SPEC)
@@ -109,10 +109,8 @@ class ChangeSelectionTests(unittest.TestCase):
             "backend/uv.lock",
             "lefthook.yml",
             ".github/scripts/ci_required.py",
-            "scripts/tests/test_pre_push_config.py",
-            "scripts/tests/test_ci_required.py",
-            "scripts/tests/test_e2e_ci.py",
-            "scripts/tests/test_ci_changes.py",
+            ".github/scripts/tests/test_ci_required.py",
+            ".github/scripts/tests/test_ci_changes.py",
         ]:
             with self.subTest(path=path):
                 self.assertTrue(ci_changes.classify([path])["e2e"])

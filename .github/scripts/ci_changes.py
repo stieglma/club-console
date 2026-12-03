@@ -18,7 +18,9 @@ def classify(paths: list[str]) -> dict[str, bool]:
             ".github/license-policy.json",
             ".github/syft.yml",
         }
-        or path.startswith(("scripts/tests/", ".github/actions/"))
+        or path.startswith(
+            ("scripts/tests/", ".github/scripts/tests/", ".github/actions/")
+        )
         for path in paths
     )
     backend = shared or any(path.startswith("backend/") for path in paths)
@@ -33,7 +35,7 @@ def classify(paths: list[str]) -> dict[str, bool]:
             ".github/zizmor.yml",
             ".github/zizmor.yaml",
         }
-        or path.startswith("scripts/tests/")
+        or path.startswith(("scripts/tests/", ".github/scripts/tests/"))
         for path in paths
     )
     markdown = shared or any(
@@ -46,6 +48,7 @@ def classify(paths: list[str]) -> dict[str, bool]:
                 "frontend/e2e/",
                 "frontend/scripts/e2e",
                 ".github/actions/",
+                ".github/scripts/tests/",
             )
         )
         or path
@@ -59,10 +62,6 @@ def classify(paths: list[str]) -> dict[str, bool]:
             ".github/workflows/ci.yml",
             ".github/scripts/ci_changes.py",
             ".github/scripts/ci_required.py",
-            "scripts/tests/test_ci_changes.py",
-            "scripts/tests/test_ci_required.py",
-            "scripts/tests/test_e2e_ci.py",
-            "scripts/tests/test_pre_push_config.py",
             "lefthook.yml",
         }
         for path in paths
