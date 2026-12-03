@@ -28,7 +28,7 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests
       - name: Select affected jobs
         id: filter
-        run: python3 scripts/ci_changes.py
+        run: python3 .github/scripts/ci_changes.py
 
   markdown:
     name: Markdown lint
@@ -364,4 +364,4 @@ jobs:
       - name: Require successful applicable jobs
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-        run: python3 scripts/ci_required.py
+        run: python3 .github/scripts/ci_required.py

@@ -244,7 +244,7 @@ lefthook run pre-commit --force
 # Use the component commands above for manual integration/build checks.
 ```
 
-CI uses `scripts/ci_changes.py` to select affected application jobs. Backend
+CI uses `.github/scripts/ci_changes.py` to select affected application jobs. Backend
 changes also verify the API contract; frontend/API changes run frontend gates.
 Changes to the main CI workflow or selector select all jobs. Markdown has a separate job
 included in `CI required`, selected when Markdown files or the lint configuration

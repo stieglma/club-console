@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
-    "ci_changes", Path(__file__).resolve().parents[1] / "ci_changes.py"
+    "ci_changes", Path(__file__).resolve().parents[2] / ".github/scripts/ci_changes.py"
 )
 assert SPEC is not None and SPEC.loader is not None
 ci_changes = importlib.util.module_from_spec(SPEC)
@@ -59,7 +59,7 @@ class ChangeSelectionTests(unittest.TestCase):
                 self.assertFalse(result["backend"])
 
     def test_ci_changes_run_everything(self):
-        for path in [".github/workflows/ci.yml", "scripts/ci_changes.py"]:
+        for path in [".github/workflows/ci.yml", ".github/scripts/ci_changes.py"]:
             self.assertTrue(all(ci_changes.classify([path]).values()))
 
     def test_license_pipeline_changes_rebuild_both_artifact_types(self):
@@ -108,7 +108,7 @@ class ChangeSelectionTests(unittest.TestCase):
             "backend/pyproject.toml",
             "backend/uv.lock",
             "lefthook.yml",
-            "scripts/ci_required.py",
+            ".github/scripts/ci_required.py",
             "scripts/tests/test_pre_push_config.py",
             "scripts/tests/test_ci_required.py",
             "scripts/tests/test_e2e_ci.py",

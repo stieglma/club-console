@@ -11,7 +11,7 @@ def classify(paths: list[str]) -> dict[str, bool]:
         path
         in {
             ".github/workflows/ci.yml",
-            "scripts/ci_changes.py",
+            ".github/scripts/ci_changes.py",
             "scripts/check_licenses.py",
             "scripts/build_license_notices.py",
             "scripts/license_sbom.py",
@@ -27,7 +27,7 @@ def classify(paths: list[str]) -> dict[str, bool]:
         path.startswith((".github/workflows/", ".github/actions/"))
         or path
         in {
-            "scripts/ci_changes.py",
+            ".github/scripts/ci_changes.py",
             "zizmor.yml",
             "zizmor.yaml",
             ".github/zizmor.yml",
@@ -57,8 +57,8 @@ def classify(paths: list[str]) -> dict[str, bool]:
             "backend/pyproject.toml",
             "backend/uv.lock",
             ".github/workflows/ci.yml",
-            "scripts/ci_changes.py",
-            "scripts/ci_required.py",
+            ".github/scripts/ci_changes.py",
+            ".github/scripts/ci_required.py",
             "scripts/tests/test_ci_changes.py",
             "scripts/tests/test_ci_required.py",
             "scripts/tests/test_e2e_ci.py",

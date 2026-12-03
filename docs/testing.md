@@ -34,7 +34,7 @@ other builds, assembly or API generation concurrently in the same checkout.
   excluding `docs/**` and Markdown. A first push without tracking history may
   select all tracked files.
 - **PR CI:** run when E2E tests, infrastructure or relevant dependencies change;
-  ordinary application-only changes do not select it. See `scripts/ci_changes.py`
+  ordinary application-only changes do not select it. See `.github/scripts/ci_changes.py`
   for the authoritative paths. Main pushes use the same selection.
 - No manual dispatch workflow. On-demand execution and outside-contributor policy
   are deferred until needed.

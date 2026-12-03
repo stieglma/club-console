@@ -32,7 +32,7 @@ jobs:
       - name: Select affected security checks
         if: ${{ !cancelled() }}
         id: filter
-        run: python3 scripts/ci_changes.py
+        run: python3 .github/scripts/ci_changes.py
       - name: Verify Actions lockfile
         if: ${{ !cancelled() && steps.filter.outputs.actions == 'true' }}
         uses: github/gh-actions-lock@verify/v0.5.1
