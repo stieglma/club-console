@@ -23,3 +23,5 @@ permissions:
     build: false
   ssh2:
     build: false
+  varlock:
+    skills: false

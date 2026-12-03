@@ -19,7 +19,7 @@
     "build:production": "pnpm licenses:notices && vp build && pnpm licenses:verify",
     "build": "pnpm check && pnpm api:check && pnpm build:production",
     "smoke": "pnpm e2e",
-    "e2e": "node scripts/e2e.mjs",
+    "e2e": "varlock --version && node scripts/e2e.mjs",
     "e2e:unit": "node --test scripts/e2e-lifecycle.test.mjs"
   },
   "dependencies": {
@@ -51,6 +51,7 @@
     "tailwindcss": "4.3.5",
     "testcontainers": "12.2.1",
     "typescript": "6.0.3",
+    "varlock": "1.25.0",
     "vite-plus": "1.6.0"
   },
   "engines": {

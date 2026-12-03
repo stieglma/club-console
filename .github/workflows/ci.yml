@@ -144,19 +144,18 @@ jobs:
           name: dependency-sbom
           path: .cache/licenses
       - run: uv sync --frozen
-      - name: Install Varlock 1.25.0 (checksum-verified standalone)
-        run: |
-          install_dir=$(mktemp -d "$RUNNER_TEMP/varlock.XXXXXX")
-          trap 'rm -rf "$install_dir"' EXIT
-          archive="$install_dir/varlock-linux-x64.tar.gz"
-          curl -fsSL https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz -o "$archive"
-          # Update the pinned digest together with the release version.
-          printf '%s  %s\n' '46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073' "$archive" | sha256sum --check --strict
-          tar -xzf "$archive" -C "$install_dir"
-          install -Dm755 "$install_dir/varlock" "$HOME/.local/bin/varlock"
-          install -Dm755 "$install_dir/varlock-local-encrypt" "$HOME/.local/bin/varlock-local-encrypt"
-          test "$("$HOME/.local/bin/varlock" --version)" = "1.25.0"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install pinned pnpm, Node.js and frozen tooling dependencies
+        uses: pnpm/setup@v3.2.0
+        with:
+          version: "12.23.0"
+          runtime: node@26.13.1
+          working-directory: frontend
+          cache: true
+          cache-dependency-path: frontend/pnpm-lock.yaml
+          require-lockfile: true
+          install: true
+      - name: Expose locked Varlock CLI
+        run: echo "$GITHUB_WORKSPACE/frontend/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Validate and load public backend test configuration
         uses: dmno-dev/varlock-action@v1.0.5
         env:
@@ -280,16 +279,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          repository: ${{ github.repository }}
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Record and verify exact tested revision
-        env:
-          TESTED_SHA: ${{ github.sha }}
-          TESTED_PR: ${{ github.event.pull_request.number || 'automatic' }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$TESTED_SHA"
-          printf '## Production E2E\n\nPR: %s\n\nTested SHA: `%s`\n' "$TESTED_PR" "$TESTED_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.13.10"
@@ -310,19 +300,17 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
           require-lockfile: true
           install: true
-      - name: Install Varlock 1.25.0 (checksum-verified standalone)
-        run: |
-          install_dir=$(mktemp -d "$RUNNER_TEMP/varlock.XXXXXX")
-          trap 'rm -rf "$install_dir"' EXIT
-          archive="$install_dir/varlock-linux-x64.tar.gz"
-          curl -fsSL https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz -o "$archive"
-          # Update the pinned digest together with the release version.
-          printf '%s  %s\n' '46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073' "$archive" | sha256sum --check --strict
-          tar -xzf "$archive" -C "$install_dir"
-          install -Dm755 "$install_dir/varlock" "$HOME/.local/bin/varlock"
-          install -Dm755 "$install_dir/varlock-local-encrypt" "$HOME/.local/bin/varlock-local-encrypt"
-          test "$("$HOME/.local/bin/varlock" --version)" = "1.25.0"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Expose locked Varlock CLI
+        run: echo "$GITHUB_WORKSPACE/frontend/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Validate and load public backend test configuration
+        uses: dmno-dev/varlock-action@v1.0.5
+        env:
+          APP_ENV: test
+        with:
+          working-directory: backend
+          output-format: env
+          show-summary: false
+          fail-on-error: true
       - name: Generate universal Python, Node and Actions SBOM
         uses: anchore/sbom-action@v0.24.3
         with:

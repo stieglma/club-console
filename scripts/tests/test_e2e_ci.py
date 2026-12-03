@@ -12,7 +12,9 @@ class E2ECISetupTests(unittest.TestCase):
     def test_browser_job_uses_normal_pr_revision_and_standard_setup(self):
         job = WORKFLOW.read_text().split("  e2e:\n", 1)[1].split("  required:\n", 1)[0]
         self.assertIn("if: needs.changes.outputs.e2e == 'true'", job)
-        self.assertIn("ref: ${{ github.sha }}", job)
+        self.assertNotIn("          ref:", job)
+        self.assertNotIn("          repository:", job)
+        self.assertNotIn("TESTED_SHA", job)
         self.assertIn("persist-credentials: false", job)
         self.assertIn("uses: pnpm/setup@v3.2.0", job)
         self.assertIn('version: "12.23.0"', job)
@@ -23,6 +25,20 @@ class E2ECISetupTests(unittest.TestCase):
         self.assertNotIn("nodejs.org/dist/", job)
         self.assertNotIn("needs.resolve", job)
         self.assertFalse((WORKFLOW.parent / "e2e-manual.yml").exists())
+
+    def test_varlock_uses_package_manager_and_existing_action(self):
+        workflow = WORKFLOW.read_text()
+        self.assertEqual(workflow.count("name: Expose locked Varlock CLI"), 2)
+        manifest = (ROOT / "frontend/package.json").read_text()
+        self.assertIn('"varlock": "1.25.0"', manifest)
+        self.assertNotIn("npm install --global", workflow)
+        self.assertEqual(workflow.count("uses: dmno-dev/varlock-action@v1.0.5"), 2)
+        self.assertNotIn("varlock-linux-x64.tar.gz", workflow)
+        self.assertNotIn("sha256sum", workflow)
+        self.assertIn(
+            "  varlock:\n    skills: false\n",
+            (ROOT / "frontend/pnpm-workspace.yaml").read_text(),
+        )
 
     def test_fresh_frontend_installs_explicitly_deny_unneeded_scripts(self):
         policy = (ROOT / "frontend/pnpm-workspace.yaml").read_text()
