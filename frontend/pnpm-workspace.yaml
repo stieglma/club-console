@@ -9,7 +9,7 @@ minimumReleaseAgeIgnoreMissingTime: false
 trustLockfile: false
 # Keep plugin and test-runner types aligned with Vite+'s bundled toolchain.
 overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@1.6.0
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8000
   vitest@*: 5.1.0
 # Deliberately deny optional native optimizations (SSH is not used by E2E)
 # and protobufjs's advisory-only version-scheme postinstall. Keep new scripts
