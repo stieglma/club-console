@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { App } from "@/App";
 
@@ -14,13 +14,18 @@ function submit(message = "Hello") {
   fireEvent.click(screen.getByRole("button", { name: "Send message" }));
 }
 const csrf = () => Response.json({ token: "public-token" });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 test("renders accessible idle echo form, title and notices", () => {
   render(<App />);
   expect(screen.getByRole("heading", { name: "Club Console" })).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Ready");
-  expect(screen.getByLabelText("Message")).toHaveAccessibleDescription("Use 1–100 characters.");
+  expect(screen.getByLabelText("Message")).toHaveAccessibleDescription(
+    "Use 1–100 Unicode code points. Some visible characters count as several.",
+  );
   expect(screen.getByRole("link", { name: "Third-party notices" })).toHaveAttribute(
     "href",
     "/third-party/THIRD_PARTY_NOTICES.txt",
@@ -109,6 +114,59 @@ test("network rejection has a distinct safe announcement and clears on editing",
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Edit" } });
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Ready");
+});
+
+test("timeout restores retained input; a late response cannot overwrite a retry", async () => {
+  vi.useFakeTimers();
+  let finish!: (response: Response) => void;
+  const fetch = installFetch(csrf());
+  fetch.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(<App />);
+  submit();
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(screen.getByRole("alert")).toHaveTextContent("took too long");
+  expect(screen.getByLabelText("Message")).toHaveValue("Hello");
+  expect(screen.getByLabelText("Message")).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fetch.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(success("Retry"));
+  submit("Retry");
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByRole("status")).toHaveTextContent("Echo: Retry");
+  finish(success("Late"));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByRole("status")).toHaveTextContent("Echo: Retry");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test.each(["bootstrap", "post"])("unmount aborts %s and ignores late completion", async (stage) => {
+  vi.useFakeTimers();
+  let finish!: (response: Response) => void;
+  const fetch = installFetch(...(stage === "post" ? [csrf()] : []));
+  fetch.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const { unmount } = render(<App />);
+  submit();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  const request = fetch.mock.calls.at(-1)![0];
+  unmount();
+  expect(request.signal.aborted).toBe(true);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(vi.getTimerCount()).toBe(0);
+  finish(stage === "bootstrap" ? csrf() : success("Late"));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(fetch).toHaveBeenCalledTimes(stage === "bootstrap" ? 1 : 2);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
 test("invalid CSRF bootstrap shows contract error without unsafe request", async () => {

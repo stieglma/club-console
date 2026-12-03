@@ -13,7 +13,10 @@ def test_example_success(client: Client) -> None:
     assert response.json() == {"message": "Hello", "healthy": True}
 
 
-@pytest.mark.parametrize("message", ["x", "x" * 100])
+@pytest.mark.parametrize(
+    "message",
+    ["x", "x" * 100, "😀", "😀" * 51, "😀" * 100, "e\u0301" * 50, "👨‍👩‍👧‍👦" * 14],
+)
 def test_example_message_boundaries(client: Client, message: str) -> None:
     response = client.post(
         "/api/example", {"message": message}, content_type="application/json"
@@ -28,6 +31,9 @@ def test_example_message_boundaries(client: Client, message: str) -> None:
         ({"message": ""}, "string_too_short", {"min_length": 1}),
         ({}, "missing", None),
         ({"message": "x" * 101}, "string_too_long", {"max_length": 100}),
+        ({"message": "😀" * 101}, "string_too_long", {"max_length": 100}),
+        ({"message": "e\u0301" * 51}, "string_too_long", {"max_length": 100}),
+        ({"message": "👨‍👩‍👧‍👦" * 15}, "string_too_long", {"max_length": 100}),
     ],
 )
 def test_example_validation_failure(

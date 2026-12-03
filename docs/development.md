@@ -178,6 +178,23 @@ boundary. Browser requests stay same-origin; unsafe requests require CSRF
 protection. Treat transport, HTTP and response-contract failures separately;
 never display raw server errors.
 
+String-length constraints count Unicode code points, not UTF-16 code units or
+visible graphemes. Zod 4.5.0 and later implement these semantics for generated
+string bounds; keep the pinned runtime and generator compatible. `pnpm api:test`
+generates a disposable fixture using the production plugins to protect nested,
+optional, nullable, referenced, array-item, and response constraints. Matching
+frontend/backend boundary tests cover ASCII, supplementary-plane characters,
+combining marks, and joined emoji. Do not normalize or trim input implicitly.
+
+The echo boundary applies one 10-second deadline to CSRF bootstrap, POST, and
+response reading, passes an abort signal through the generated client, and also
+settles if a transport ignores cancellation. The form aborts on unmount and
+ignores late results; timeout retains input for a manual retry. It never retries
+automatically. Aborting only stops the client waiting: the server may still have
+completed the operation. For real mutations, especially financial operations,
+communicate an unknown outcome and design feature-specific idempotency and
+reconciliation before offering retries; the echo example is not that design.
+
 ## Dependency updates
 
 Keep direct dependencies pinned and lockfiles consistent. Both package managers
