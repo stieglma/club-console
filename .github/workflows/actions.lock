@@ -8,11 +8,11 @@ workflows:
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
         - 'anchore/sbom-action@v0.24.3'
-        - 'astral-sh/setup-uv@v10.3.3'
+        - 'astral-sh/setup-uv@v10.4.0'
         - 'davidanson/markdownlint-cli2-action@v25.0.0'
         - 'dmno-dev/varlock-action@v1.0.5'
         - 'pnpm/setup@v3.2.0'
-        - 'sonarsource/sonarqube-auth-action@v1.1.0'
+        - 'sonarsource/sonarqube-auth-action@v1.2'
         - 'sonarsource/sonarqube-scan-action@v8.5.0'
     '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
@@ -40,9 +40,9 @@ dependencies:
         commit: 'sha1-66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c'
         owner_id: 16208487
         repo_id: 399925381
-    'astral-sh/setup-uv@v10.3.3':
-        ref: 'v10.3.3'
-        commit: 'sha1-68559e99cc807c1eb7e9238fd43a15bba460eec2'
+    'astral-sh/setup-uv@v10.4.0':
+        ref: 'v10.4.0'
+        commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
         owner_id: 115962839
         repo_id: 846733598
     'davidanson/markdownlint-cli2-action@v25.0.0':
@@ -75,9 +75,9 @@ dependencies:
         commit: 'sha1-731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         owner_id: 21320719
         repo_id: 1235693694
-    'sonarsource/sonarqube-auth-action@v1.1.0':
-        ref: 'v1.1.0'
-        commit: 'sha1-a0aa643acde4162396015b4f12536c1b9c4aab82'
+    'sonarsource/sonarqube-auth-action@v1.2':
+        ref: 'v1.2'
+        commit: 'sha1-b372e2c2930aadfcc4f4399446da1e12772709ad'
         owner_id: 545988
         repo_id: 1428683695
     'sonarsource/sonarqube-scan-action@v8.5.0':
