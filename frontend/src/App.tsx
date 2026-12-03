@@ -1,29 +1,46 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { echo, type EchoResult } from "@/api/echo";
 
 const errors = {
   validation:
-    "Enter a message between 1 and 100 characters. The server may also reject invalid input.",
+    "Enter a message between 1 and 100 Unicode code points. The server may also reject invalid input.",
   network: "Could not reach the server. Check your connection and try again.",
   http: "The server could not complete the request. Please try again.",
   contract: "The server returned an unreadable response. Please try again later.",
+  timeout: "The request took too long. Your message is still here; you can try again.",
+  cancelled: "The request was cancelled. You can try again.",
 };
 
 export function App() {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<EchoResult | null>(null);
   const [pending, setPending] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    },
+    [],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (activeRequest.current) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setResult(null);
     setPending(true);
     try {
-      setResult(await echo(message));
+      const nextResult = await echo(message, controller.signal);
+      if (activeRequest.current === controller) setResult(nextResult);
     } finally {
-      setPending(false);
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setPending(false);
+      }
     }
   }
 
@@ -47,7 +64,9 @@ export function App() {
           }}
           aria-describedby="message-help"
         />
-        <p id="message-help">Use 1–100 characters.</p>
+        <p id="message-help">
+          Use 1–100 Unicode code points. Some visible characters count as several.
+        </p>
         <Button type="submit" disabled={pending}>
           {pending ? "Sending…" : "Send message"}
         </Button>

@@ -40,6 +40,10 @@ concepts. Distinguish planned features from implemented behavior.
   [documented commands](docs/development.md#api-contract) and commit the output.
 - Keep changes focused; do not bypass hooks, weaken checks, or add broad analyzer
   exclusions. Report verification blockers honestly.
+- Do not add implementation narratives, test inventories, or speculative future
+  guidance to project documentation as incidental feature work. Keep rationale
+  in the issue or PR. Update documentation only when explicitly requested or
+  needed to keep existing user/developer instructions accurate.
 
 ## Verification checklist
 

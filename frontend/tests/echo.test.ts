@@ -29,6 +29,7 @@ function mockResponses(...responses: Response[]) {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 test("echo uses the real generated SDK, response validators, same-origin credentials and CSRF header", async () => {
@@ -51,7 +52,7 @@ test("echo uses the real generated SDK, response validators, same-origin credent
   expect(await post?.json()).toEqual({ message: "Hello" });
 });
 
-test.each(["", "x".repeat(101)])(
+test.each(["", "x".repeat(101), "😀".repeat(101), "e\u0301".repeat(51), "👨‍👩‍👧‍👦".repeat(15)])(
   "local generated request validation rejects invalid message",
   async (message) => {
     const fetch = mockResponses();
@@ -126,6 +127,137 @@ test("each retry reacquires a CSRF token", async () => {
   });
   expect(fetch.mock.calls[3]?.[0].headers.get("X-CSRFToken")).toBe("fresh-token");
 });
+
+test.each([
+  "x",
+  "x".repeat(100),
+  "😀",
+  "😀".repeat(51),
+  "😀".repeat(100),
+  "e\u0301".repeat(50),
+  "👨‍👩‍👧‍👦".repeat(14),
+])("generated request accepts code-point boundaries: %s", async (message) => {
+  mockResponses(csrf(), json({ message, healthy: true }));
+  expect(await echo(message)).toEqual({ kind: "success", data: { message, healthy: true } });
+});
+
+test.each(["bootstrap", "post", "body"])(
+  "one deadline bounds a never-settling %s and ignores late completion",
+  async (stage) => {
+    vi.useFakeTimers();
+    let finish!: (response: Response) => void;
+    let finishBody!: (body: string) => void;
+    const fetch = mockResponses(...(stage === "bootstrap" ? [] : [csrf()]));
+    if (stage === "body") {
+      const response = json({ message: "late", healthy: true });
+      vi.spyOn(response, "text").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishBody = resolve;
+          }),
+      );
+      fetch.mockResolvedValueOnce(response);
+    } else {
+      fetch.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+    }
+    const result = echo("Hello");
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(fetch).toHaveBeenCalledTimes(stage === "bootstrap" ? 1 : 2);
+    const request = fetch.mock.calls.at(-1)![0];
+    expect(request.signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toEqual({ kind: "timeout" });
+    expect(request.signal.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    if (stage === "body") finishBody(JSON.stringify({ message: "late", healthy: true }));
+    else finish(stage === "bootstrap" ? csrf() : json({ message: "late", healthy: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await result).toEqual({ kind: "timeout" });
+    expect(fetch).toHaveBeenCalledTimes(stage === "bootstrap" ? 1 : 2);
+  },
+);
+
+test("abort-aware fetch rejection remains a timeout, not a network error", async () => {
+  vi.useFakeTimers();
+  const fetch = mockResponses();
+  fetch.mockImplementationOnce(
+    (request) =>
+      new Promise((_resolve, reject) => {
+        request.signal.addEventListener(
+          "abort",
+          () => reject(new DOMException("Aborted", "AbortError")),
+          { once: true },
+        );
+      }),
+  );
+  const result = echo("Hello");
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await result).toEqual({ kind: "timeout" });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("CSRF and POST share the same ten-second budget", async () => {
+  vi.useFakeTimers();
+  const fetch = mockResponses();
+  fetch.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve(csrf()), 6_000);
+      }),
+  );
+  fetch.mockImplementationOnce(() => new Promise(() => {}));
+  const result = echo("Hello");
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(await result).toEqual({ kind: "timeout" });
+  expect(fetch.mock.calls.every(([request]) => request.signal.aborted)).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test.each(["success", "network", "validation", "http", "contract"])(
+  "%s clears the deadline",
+  async (kind) => {
+    vi.useFakeTimers();
+    const fetch = mockResponses(csrf());
+    if (kind === "network") fetch.mockRejectedValueOnce(new Error("offline"));
+    else
+      fetch.mockResolvedValueOnce(
+        kind === "http"
+          ? json({}, 500)
+          : kind === "contract"
+            ? json({})
+            : json({ message: "Hello", healthy: true }),
+      );
+    expect((await echo(kind === "validation" ? "" : "Hello")).kind).toBe(kind);
+    expect(vi.getTimerCount()).toBe(0);
+  },
+);
+
+test.each(["before", "bootstrap", "post"])(
+  "caller cancellation at %s settles and cleans up",
+  async (stage) => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    const fetch = mockResponses(...(stage === "post" ? [csrf()] : []));
+    fetch.mockImplementation(() => new Promise(() => {}));
+    if (stage === "before") controller.abort();
+    const result = echo("Hello", controller.signal);
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    expect(await result).toEqual({ kind: "cancelled" });
+    expect(fetch).toHaveBeenCalledTimes(stage === "before" ? 0 : stage === "bootstrap" ? 1 : 2);
+    expect(fetch.mock.calls.every(([request]) => request.signal.aborted)).toBe(true);
+    expect(remove).toHaveBeenCalledWith("abort", expect.any(Function));
+    expect(vi.getTimerCount()).toBe(0);
+  },
+);
 
 test("validation context may be omitted, not null", async () => {
   mockResponses(

@@ -18,11 +18,21 @@ test("A visitor sends a message through the real CSRF-protected API", async ({ p
   });
 });
 
+test("A visitor sends 100 supplementary-plane characters through the real API", async ({
+  page,
+}) => {
+  const message = "😀".repeat(100);
+  await page.goto("/");
+  await page.getByLabel("Message", { exact: true }).fill(message);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("status")).toHaveText(`Echo: ${message} (healthy: yes)`);
+});
+
 for (const message of ["", "x".repeat(101)]) {
   test(`A visitor recovers from ${message ? "an overlong" : "an empty"} message`, async ({
     page,
   }) => {
-    await test.step("Given the message is outside the supported 1–100 character range", async () => {
+    await test.step("Given the message is outside the supported 1–100 code-point range", async () => {
       await page.goto("/");
       await page.getByLabel("Message", { exact: true }).fill(message);
     });
@@ -31,7 +41,7 @@ for (const message of ["", "x".repeat(101)]) {
     });
     await test.step("Then an accessible validation message allows correction and a successful retry", async () => {
       await expect(page.getByRole("alert")).toContainText(
-        "Enter a message between 1 and 100 characters",
+        "Enter a message between 1 and 100 Unicode code points",
       );
       await page.getByLabel("Message", { exact: true }).fill("Corrected message");
       await expect(page.getByRole("alert")).toHaveCount(0);
