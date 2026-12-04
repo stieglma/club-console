@@ -1,6 +1,6 @@
 """One-use provisioning grants. Raw tokens exist only at the delivery boundary."""
 
-import hmac
+import hashlib
 import secrets
 from datetime import timedelta
 
@@ -21,11 +21,13 @@ from .models import SetupGrant, User
 
 
 def digest_token(token: str) -> str:
-    """Keyed lookup digest for a random 256-bit bearer token, not a password."""
-    return hmac.digest(
-        settings.SECRET_KEY.encode(),
-        b"accounts.setup-grant\x00" + token.encode(),
+    """Derive a purpose-separated lookup key for a random 256-bit bearer token."""
+    return hashlib.pbkdf2_hmac(
         "sha256",
+        token.encode(),
+        b"accounts.setup-grant\x00" + settings.SECRET_KEY.encode(),
+        iterations=600_000,
+        dklen=32,
     ).hex()
 
 
@@ -71,14 +73,11 @@ def issue_password_recovery(actor: User, target_id: int) -> str:
 
 @transaction.atomic
 def consume_grant(token: str) -> tuple[User, str]:
-    access_lock()
     if not 32 <= len(token) <= 128:
         raise AccessDenied("invalid_setup_link")
-    grant = (
-        SetupGrant.objects.select_related("user")
-        .filter(digest=digest_token(token))
-        .first()
-    )
+    digest = digest_token(token)
+    access_lock()
+    grant = SetupGrant.objects.select_related("user").filter(digest=digest).first()
     now = timezone.now()
     if (
         not grant

@@ -50,19 +50,31 @@ def policy(settings, tmp_path):
 
 
 def test_grant_digest_is_keyed_and_domain_separated(settings):
-    import hmac
+    import hashlib
 
     token = "synthetic-high-entropy-token-fixture"
     digest = digest_token(token)
     assert len(digest) == 64
+    assert (
+        digest
+        == hashlib.pbkdf2_hmac(
+            "sha256",
+            token.encode(),
+            b"accounts.setup-grant\x00" + settings.SECRET_KEY.encode(),
+            iterations=600_000,
+            dklen=32,
+        ).hex()
+    )
     assert digest == digest_token(token)
     assert digest != digest_token(token + "different")
     assert (
         digest
-        != hmac.digest(
-            settings.SECRET_KEY.encode(),
-            b"another-purpose\x00" + token.encode(),
+        != hashlib.pbkdf2_hmac(
             "sha256",
+            token.encode(),
+            b"another-purpose\x00" + settings.SECRET_KEY.encode(),
+            iterations=600_000,
+            dklen=32,
         ).hex()
     )
     settings.SECRET_KEY = "synthetic-alternate-signing-key"
