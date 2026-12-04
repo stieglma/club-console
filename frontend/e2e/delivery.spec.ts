@@ -2,14 +2,15 @@ import { expect, test } from "@playwright/test";
 
 test("A nested frontend route survives a browser refresh", async ({ page }) => {
   await test.step("Given a visitor opens a nested frontend route", async () => {
-    await page.goto("/preview/nested");
-    await expect(page.getByRole("heading", { name: "Club Console" })).toBeVisible();
+    await page.goto("/settings/club");
+    await expect(page.getByRole("heading", { name: "Vereinsdaten", exact: true })).toBeVisible();
   });
   await test.step("When the browser refreshes the route", async () => {
     await page.reload();
   });
   await test.step("Then Django still serves the assembled React application", async () => {
-    await expect(page.getByRole("heading", { name: "Club Console" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vereinsdaten", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Noch nicht implementiert" })).toBeVisible();
   });
 });
 

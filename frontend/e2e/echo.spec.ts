@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 // stateless: there is no domain persistence or fabricated account fixture here.
 test("A visitor sends a message through the real CSRF-protected API", async ({ page, context }) => {
   await test.step("Given a visitor opens the assembled application", async () => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Club Console" })).toBeVisible();
+    await page.goto("/tools/api-example");
+    await expect(page.getByRole("heading", { name: "API-Beispiel", exact: true })).toBeVisible();
     expect(await context.cookies()).toEqual([]);
   });
   await test.step("When the visitor sends a message", async () => {
@@ -22,7 +22,7 @@ test("A visitor sends 100 supplementary-plane characters through the real API", 
   page,
 }) => {
   const message = "😀".repeat(100);
-  await page.goto("/");
+  await page.goto("/tools/api-example");
   await page.getByLabel("Message", { exact: true }).fill(message);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("status")).toHaveText(`Echo: ${message} (healthy: yes)`);
@@ -33,7 +33,7 @@ for (const message of ["", "x".repeat(101)]) {
     page,
   }) => {
     await test.step("Given the message is outside the supported 1–100 code-point range", async () => {
-      await page.goto("/");
+      await page.goto("/tools/api-example");
       await page.getByLabel("Message", { exact: true }).fill(message);
     });
     await test.step("When the visitor submits the invalid message", async () => {
