@@ -66,15 +66,15 @@ pnpm dev
 ```
 
 Open the URL printed by Vite. Its `/api/` and `/_allauth/` proxies target Django
-on port 8000. Set `APP_URL` to that frontend origin when delivering development
-setup links; assembled delivery defaults to `http://127.0.0.1:8000`.
+on port 8000. `APP_URL` is the canonical frontend origin; assembled delivery
+defaults to `http://127.0.0.1:8000`.
 
 ASGI startup initializes the bootstrap account after migrations and logs the path
-of an owner-only setup-link file, not its contents. Open that file locally and
-use its link to set the first password and enroll an authenticator. There are no
-default credentials. Links expire after 24 hours; their exchanged setup sessions
-last 15 minutes. A consumed link cannot be reused, but interrupted setup can
-resume by logging in after setting the password.
+of an owner-only temporary-password file, never its contents. Read that file
+privately, log in with username `admin`, and change the temporary password before
+using business functionality. If required, enroll an authenticator next. Remove
+the file after secure delivery. There are no default passwords or setup links.
+Restarting never requires the file or rotates an existing password.
 
 After stopping both servers, remove the disposable database:
 
@@ -128,33 +128,55 @@ recovery-code material unreadable; operator recovery then requires fresh setup.
 Changing it without re-encrypting existing data is not key rotation.
 
 `AUTH_TOTP_REQUIRED` defaults to `true`. Explicit `false` is allowed only outside
-`APP_ENV=production`: setup offers enrollment or an explicit skip, and users can
-also enroll later under account security. Enrolled accounts still require a TOTP
+`APP_ENV=production`: users can proceed without enrollment and enroll later under
+account security. Enrolled accounts still require a TOTP
 or recovery code at login, even in development. Existing registrations are never
 removed by this setting. Production
 requires TOTP, `DJANGO_DEBUG=false`, and an explicit HTTPS `APP_URL`; it uses secure
 HttpOnly session cookies. Login sessions last eight hours, and sensitive changes
 require password and second-factor authentication within five minutes.
 
-The bootstrap link defaults to a private per-instance directory under the system
-temporary directory. `BOOTSTRAP_LINK_FILE` optionally chooses another location;
-its parent must already exist, be owned by the process user, and have mode `0700`.
-The link file has mode `0600`. Temporary files may be removed by the operating
-system: startup never silently rotates an existing grant. If a link expires or
-is lost, use explicit operator recovery with the stable account UUID shown in
-account administration:
+The bootstrap password file defaults to a private per-instance directory under
+the system temporary directory. `BOOTSTRAP_PASSWORD_FILE` optionally chooses
+another location (replacing `BOOTSTRAP_LINK_FILE`); its parent must already exist,
+be owned by the process user, and have mode `0700`. The file has mode `0600` and
+must be outside the served frontend tree. Startup does not inspect it again after
+account creation. If the temporary password is lost, use explicit operator
+recovery with the stable account UUID shown in account administration:
 
 ```sh
 (cd backend && varlock run -- uv run --locked python manage.py recover_account ACCOUNT_UUID)
 ```
 
 Use `recover_account --bootstrap` instead when recovering the designated fallback
-without knowing its UUID. Recovery revokes sessions, passwords, authenticators,
-and recovery codes, audits
-the operation, and writes a replacement link to a private file. It does not
-activate disabled accounts or override bootstrap-disable policy. Deliver links,
-verify identity, and notify affected users securely outside the application;
-there is no SMTP or public signup/forgot-password flow.
+without knowing its UUID. Recovery invalidates all sessions and interrupted login
+flows, replaces the password, requires a user password change, audits the operation,
+and writes the replacement temporary password to a private file. It retains any
+existing authenticator; add `--reset-authenticator` only when explicitly recovering
+a lost authenticator as well (this also removes its recovery codes). Recovery does
+not activate disabled accounts or override bootstrap-disable policy. Verify
+identity, deliver passwords, and notify affected users securely outside the
+application; there is no SMTP or public signup/forgot-password flow.
+
+Accounts are provisioned manually under account administration, using usernames
+of 1–150 ASCII letters, numbers, hyphens, underscores or periods. Login and database
+uniqueness are case-insensitive. No email input is used. Creation and administrative
+password replacement show a backend-generated temporary password once; closing
+the dialog discards it. Lost passwords must be replaced, not retrieved. Password
+replacement preserves the existing second factor; lost-authenticator reset is a
+separate action. Users change temporary passwords through the ordinary allauth
+password-change flow before admission to business functionality.
+
+Before upgrading an existing deployment, back up the database and privately check
+usernames for invalid characters or case collisions. The migration stops without
+merging accounts or printing identifying values if correction is needed. Resolve
+conflicts explicitly before retrying. Existing UUID-style usernames remain valid
+and can be renamed administratively. The migration removes setup grants and
+transitions administrative pending state to active without clearing the password
+change requirement. Old setup links and sessions no longer work; accounts with
+unusable passwords need a new temporary password through operator recovery or
+account administration. Existing authenticator encryption is retained; the new
+session format encrypts entire session payloads and expires legacy sessions.
 
 Create and finish setting up a personal technical-admin account before setting
 `DISABLE_DEFAULT_ADMIN_ACCOUNT=true` and restarting. The retained bootstrap account

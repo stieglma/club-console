@@ -38,6 +38,9 @@ export function Administration({
   const [selected, setSelected] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [links, setLinks] = useState<Record<number, string>>({});
+  useEffect(() => {
+    if (selected === null) setLinks({});
+  }, [selected]);
   const { run, busy, message, setMessage, confirmation } = useSensitiveAction(session);
   const write = (session.permissions ?? []).includes("users.write");
   const allowed =
@@ -80,13 +83,13 @@ export function Administration({
                 onSubmit={(event) => {
                   event.preventDefault();
                   const form = event.currentTarget;
-                  const email = String(new FormData(form).get("email") ?? "");
+                  const username = String(new FormData(form).get("username") ?? "");
                   void run(
-                    () => accountApi.create(email),
+                    () => accountApi.create(username),
                     async (created) => {
                       form.reset();
                       setCreating(false);
-                      setLinks((previous) => ({ ...previous, [created.id]: created.setup_link }));
+                      setLinks({ [created.id]: created.temporary_password });
                       setSelected(created.id);
                       setAccounts((previous) => ({
                         count: previous.count + 1,
@@ -103,8 +106,14 @@ export function Administration({
                 }}
               >
                 <label>
-                  {t("admin.email")}
-                  <input name="email" type="email" required maxLength={254} />
+                  {t("admin.username")}
+                  <input
+                    name="username"
+                    autoComplete="off"
+                    pattern="[A-Za-z0-9_.-]+"
+                    required
+                    maxLength={150}
+                  />
                 </label>
                 <p className="auth-description">{t("admin.createHelp")}</p>
                 <footer className="account-dialog-footer">
@@ -148,7 +157,7 @@ export function Administration({
                   <Fragment key={account.id}>
                     <tr>
                       <td>
-                        <strong>{account.email || t("admin.bootstrap")}</strong>
+                        <strong>{account.username}</strong>
                       </td>
                       <td>
                         <span className={`state-badge state-${account.state}`}>
@@ -186,13 +195,16 @@ export function Administration({
                       <AccountDialog
                         account={account}
                         busy={busy}
-                        onClose={() => setSelected(null)}
+                        onClose={() => {
+                          setSelected(null);
+                          setLinks({});
+                        }}
                       >
                         {message && <p role="status">{message}</p>}
                         {links[account.id] && (
                           <div className="account-setup-link">
                             <label>
-                              {t("admin.setupLink")}
+                              {t("admin.temporaryPassword")}
                               <input
                                 readOnly
                                 value={links[account.id]}
@@ -232,7 +244,7 @@ export function Administration({
                               async (result) => {
                                 setLinks((previous) => ({
                                   ...previous,
-                                  [account.id]: result.link,
+                                  [account.id]: result.temporary_password,
                                 }));
                                 await updated();
                               },
@@ -457,7 +469,7 @@ function AccountDialog({
           </h2>
           {account && (
             <p id={`account-subtitle-${account.id}`} className="account-dialog-identity">
-              <span>{account.email || t("admin.bootstrap")}</span>
+              <span>{account.username}</span>
               <code title={t("admin.identity")}>{account.identity}</code>
             </p>
           )}
@@ -497,11 +509,11 @@ function AccountEditor({
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          const email = String(data.get("email") ?? account.email);
+          const username = String(data.get("username") ?? account.username);
           const ids = data.getAll("groups").map(Number);
           void perform(async () => {
-            if (!account.bootstrap && email !== account.email)
-              await accountApi.update(account.id, { email });
+            if (!account.bootstrap && username !== account.username)
+              await accountApi.update(account.id, { username });
             if (
               ids.length !== account.groups.length ||
               ids.some((id) => !account.groups.includes(id))
@@ -512,14 +524,15 @@ function AccountEditor({
       >
         {!account.bootstrap && (
           <label>
-            {t("admin.email")}
+            {t("admin.username")}
             <input
-              key={account.email}
-              name="email"
-              type="email"
-              defaultValue={account.email}
+              key={account.username}
+              name="username"
+              autoComplete="off"
+              pattern="[A-Za-z0-9_.-]+"
+              defaultValue={account.username}
               required
-              maxLength={254}
+              maxLength={150}
             />
           </label>
         )}

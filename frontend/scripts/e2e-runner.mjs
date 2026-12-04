@@ -61,7 +61,7 @@ try {
     DISABLE_DEFAULT_ADMIN_ACCOUNT: "false",
     APP_URL: "http://127.0.0.1:8000",
     AUTH_MFA_ENCRYPTION_KEY: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
-    BOOTSTRAP_LINK_FILE: join(privateDirectory, "bootstrap-link"),
+    BOOTSTRAP_PASSWORD_FILE: join(privateDirectory, "bootstrap-password"),
   };
   delete env.__VARLOCK_ENV;
   const run = (args, cwd = backend) =>

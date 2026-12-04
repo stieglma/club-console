@@ -717,10 +717,6 @@
             "title": "Bootstrap",
             "type": "boolean"
           },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
           "groups": {
             "items": {
               "type": "integer"
@@ -743,12 +739,16 @@
           "technical_admin": {
             "title": "Technical Admin",
             "type": "boolean"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "identity",
-          "email",
+          "username",
           "state",
           "technical_admin",
           "bootstrap",
@@ -977,9 +977,6 @@
               "at": {
                 "$ref": "#/components/schemas/Timestamp"
               },
-              "email": {
-                "$ref": "#/components/schemas/Email"
-              },
               "method": {
                 "enum": [
                   "password"
@@ -994,88 +991,7 @@
               "method",
               "at"
             ],
-            "title": "Authenticated by username/email login\n",
-            "type": "object"
-          },
-          {
-            "properties": {
-              "at": {
-                "$ref": "#/components/schemas/Timestamp"
-              },
-              "email": {
-                "$ref": "#/components/schemas/Email"
-              },
-              "method": {
-                "enum": [
-                  "password_reset"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "at",
-              "email",
-              "method"
-            ],
-            "title": "Authenticated after password reset\n",
-            "type": "object"
-          },
-          {
-            "properties": {
-              "at": {
-                "$ref": "#/components/schemas/Timestamp"
-              },
-              "email": {
-                "$ref": "#/components/schemas/Email"
-              },
-              "method": {
-                "enum": [
-                  "code"
-                ],
-                "type": "string"
-              },
-              "reauthenticated": {
-                "enum": [
-                  true
-                ],
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "at",
-              "email",
-              "method"
-            ],
-            "title": "(Re)authenticated by confirming a code sent by email.\n",
-            "type": "object"
-          },
-          {
-            "properties": {
-              "at": {
-                "$ref": "#/components/schemas/Timestamp"
-              },
-              "method": {
-                "enum": [
-                  "code"
-                ],
-                "type": "string"
-              },
-              "phone": {
-                "$ref": "#/components/schemas/Phone"
-              },
-              "reauthenticated": {
-                "enum": [
-                  true
-                ],
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "at",
-              "method",
-              "phone"
-            ],
-            "title": "(Re)authenticated by confirming a code sent by phone.\n",
+            "title": "Authenticated by username login",
             "type": "object"
           },
           {
@@ -1102,34 +1018,6 @@
               "at"
             ],
             "title": "Reauthenticated by password\n",
-            "type": "object"
-          },
-          {
-            "properties": {
-              "at": {
-                "$ref": "#/components/schemas/Timestamp"
-              },
-              "method": {
-                "enum": [
-                  "socialaccount"
-                ],
-                "type": "string"
-              },
-              "provider": {
-                "$ref": "#/components/schemas/ProviderID"
-              },
-              "uid": {
-                "$ref": "#/components/schemas/ProviderAccountID"
-              }
-            },
-            "required": [
-              "method",
-              "reauthenticated",
-              "at",
-              "provider",
-              "uid"
-            ],
-            "title": "Authenticated by third-party provider\n",
             "type": "object"
           },
           {
@@ -1275,15 +1163,16 @@
       },
       "CreateAccountInput": {
         "properties": {
-          "email": {
-            "maxLength": 254,
-            "minLength": 3,
-            "title": "Email",
+          "username": {
+            "maxLength": 150,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "email"
+          "username"
         ],
         "title": "CreateAccountInput",
         "type": "object"
@@ -1293,10 +1182,6 @@
           "bootstrap": {
             "title": "Bootstrap",
             "type": "boolean"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
           },
           "groups": {
             "items": {
@@ -1313,10 +1198,6 @@
             "title": "Identity",
             "type": "string"
           },
-          "setup_link": {
-            "title": "Setup Link",
-            "type": "string"
-          },
           "state": {
             "title": "State",
             "type": "string"
@@ -1324,17 +1205,25 @@
           "technical_admin": {
             "title": "Technical Admin",
             "type": "boolean"
+          },
+          "temporary_password": {
+            "title": "Temporary Password",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "identity",
-          "email",
+          "username",
           "state",
           "technical_admin",
           "bootstrap",
           "groups",
-          "setup_link"
+          "temporary_password"
         ],
         "title": "CreatedAccountResponse",
         "type": "object"
@@ -1394,17 +1283,6 @@
             "type": "integer"
           }
         },
-        "type": "object"
-      },
-      "FinishInput": {
-        "properties": {
-          "recovery_codes_saved": {
-            "default": false,
-            "title": "Recovery Codes Saved",
-            "type": "boolean"
-          }
-        },
-        "title": "FinishInput",
         "type": "object"
       },
       "Flow": {
@@ -1608,29 +1486,6 @@
         ],
         "type": "object"
       },
-      "LinkResponse": {
-        "properties": {
-          "expires_in_hours": {
-            "default": 24,
-            "title": "Expires In Hours",
-            "type": "integer"
-          },
-          "link": {
-            "title": "Link",
-            "type": "string"
-          },
-          "notification_required": {
-            "default": true,
-            "title": "Notification Required",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "link"
-        ],
-        "title": "LinkResponse",
-        "type": "object"
-      },
       "Login": {
         "allOf": [
           {
@@ -1656,28 +1511,6 @@
                   "username"
                 ],
                 "title": "Login by username"
-              },
-              {
-                "properties": {
-                  "email": {
-                    "$ref": "#/components/schemas/Email"
-                  }
-                },
-                "required": [
-                  "email"
-                ],
-                "title": "Login by email"
-              },
-              {
-                "properties": {
-                  "phone": {
-                    "$ref": "#/components/schemas/Phone"
-                  }
-                },
-                "required": [
-                  "phone"
-                ],
-                "title": "Login by phone"
               }
             ]
           }
@@ -1726,21 +1559,6 @@
         "example": "Alohomora!",
         "type": "string"
       },
-      "PasswordInput": {
-        "properties": {
-          "password": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "title": "Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "password"
-        ],
-        "title": "PasswordInput",
-        "type": "object"
-      },
       "Phone": {
         "description": "The phone number.\n",
         "example": "+314159265359",
@@ -1786,16 +1604,6 @@
           "flows"
         ],
         "type": "object"
-      },
-      "ProviderAccountID": {
-        "description": "The provider specific account ID.\n",
-        "example": "goo12345",
-        "type": "string"
-      },
-      "ProviderID": {
-        "description": "The provider ID.\n",
-        "example": "google",
-        "type": "string"
       },
       "Reauthenticate": {
         "properties": {
@@ -2006,11 +1814,6 @@
             "title": "Authenticated",
             "type": "boolean"
           },
-          "email": {
-            "default": "",
-            "title": "Email",
-            "type": "string"
-          },
           "notice": {
             "anyOf": [
               {
@@ -2046,6 +1849,11 @@
             "default": true,
             "title": "Totp Required",
             "type": "boolean"
+          },
+          "username": {
+            "default": "",
+            "title": "Username",
+            "type": "string"
           }
         },
         "required": [
@@ -2106,43 +1914,28 @@
         "title": "TechnicalInput",
         "type": "object"
       },
+      "TemporaryPasswordResponse": {
+        "properties": {
+          "notification_required": {
+            "default": true,
+            "title": "Notification Required",
+            "type": "boolean"
+          },
+          "temporary_password": {
+            "title": "Temporary Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "temporary_password"
+        ],
+        "title": "TemporaryPasswordResponse",
+        "type": "object"
+      },
       "Timestamp": {
         "description": "An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n",
         "example": 1711555057.065702,
         "type": "number"
-      },
-      "TokenInput": {
-        "properties": {
-          "token": {
-            "maxLength": 128,
-            "minLength": 32,
-            "title": "Token",
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ],
-        "title": "TokenInput",
-        "type": "object"
-      },
-      "TotpSetupResponse": {
-        "properties": {
-          "qr_code": {
-            "title": "Qr Code",
-            "type": "string"
-          },
-          "secret": {
-            "title": "Secret",
-            "type": "string"
-          }
-        },
-        "required": [
-          "secret",
-          "qr_code"
-        ],
-        "title": "TotpSetupResponse",
-        "type": "object"
       },
       "UpdateAccountInput": {
         "properties": {
@@ -2157,17 +1950,19 @@
             ],
             "title": "Active"
           },
-          "email": {
+          "username": {
             "anyOf": [
               {
-                "maxLength": 254,
+                "maxLength": 150,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Email"
+            "title": "Username"
           }
         },
         "title": "UpdateAccountInput",
@@ -2178,11 +1973,6 @@
           "display": {
             "description": "The display name for the user.",
             "example": "Magic Wizard",
-            "type": "string"
-          },
-          "email": {
-            "description": "The email address.",
-            "example": "email@domain.org",
             "type": "string"
           },
           "has_usable_password": {
@@ -3261,7 +3051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LinkResponse"
+                  "$ref": "#/components/schemas/TemporaryPasswordResponse"
                 }
               }
             },
@@ -3803,98 +3593,6 @@
         ]
       }
     },
-    "/api/auth/exchange": {
-      "post": {
-        "operationId": "club_console_backend_accounts_api_exchange",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TokenInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          }
-        },
-        "summary": "Exchange",
-        "tags": [
-          "Authentication"
-        ]
-      }
-    },
     "/api/auth/session": {
       "get": {
         "operationId": "club_console_backend_accounts_api_session",
@@ -3972,272 +3670,6 @@
           }
         },
         "summary": "Session",
-        "tags": [
-          "Authentication"
-        ]
-      }
-    },
-    "/api/auth/setup/finish": {
-      "post": {
-        "operationId": "club_console_backend_accounts_api_finish",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FinishInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          }
-        },
-        "summary": "Finish",
-        "tags": [
-          "Authentication"
-        ]
-      }
-    },
-    "/api/auth/setup/password": {
-      "post": {
-        "operationId": "club_console_backend_accounts_api_setup_password",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          }
-        },
-        "summary": "Setup Password",
-        "tags": [
-          "Authentication"
-        ]
-      }
-    },
-    "/api/auth/setup/totp": {
-      "get": {
-        "operationId": "club_console_backend_accounts_api_setup_totp",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TotpSetupResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          }
-        },
-        "summary": "Setup Totp",
         "tags": [
           "Authentication"
         ]

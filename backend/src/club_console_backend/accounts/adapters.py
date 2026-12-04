@@ -1,5 +1,6 @@
 """Constrain maintained allauth tooling to the local-account application policy."""
 
+import re
 import time
 
 from allauth.account.adapter import DefaultAccountAdapter
@@ -9,27 +10,29 @@ from allauth.core import context
 from allauth.mfa.adapter import DefaultMFAAdapter
 from cryptography.fernet import Fernet
 from django.conf import settings
+from django.db import transaction
 from django.http import JsonResponse
 
-from .access import login_allowed, totp_enrolled
+from .access import login_allowed
 from .models import User
 
 
 class AuthenticationBackend(AllauthBackend):
-    def _check_password(self, user, password):
-        result = super()._check_password(user, password)
-        if isinstance(result, User) and context.request is not None:
-            # Keep the version of the object whose password was actually checked;
-            # allauth may reload the user when constructing a pending MFA stage.
-            context.request._verified_security = [result.pk, result.security_version]
-        return result
-
-    def _authenticate_by_username(self, username, password):
-        if username.casefold() != "admin":
-            return None
-        return self._check_password(
-            User.objects.filter(is_bootstrap=True).first(), password
-        )
+    def authenticate(self, request, **credentials):
+        username = credentials.get("username")
+        if not isinstance(username, str) or not re.fullmatch(
+            r"[A-Za-z0-9_.-]{1,150}", username
+        ):
+            # Keep allauth's failure/timing behavior, but never interpret Unicode
+            # lookalikes or email addresses as aliases for an ASCII username.
+            credentials.pop("username", None)
+            return super().authenticate(request, **credentials)
+        # Public backend extension point. Only credential checking/hash upgrades
+        # are serialized per identity; allauth's IP rate-limit work remains
+        # outside this transaction, avoiding cross-account cache-row locks.
+        with transaction.atomic():
+            User.objects.select_for_update().filter(username__iexact=username).first()
+            return super().authenticate(request, **credentials)
 
     def user_can_authenticate(self, user):
         return isinstance(user, User) and login_allowed(user)
@@ -38,24 +41,21 @@ class AuthenticationBackend(AllauthBackend):
 class AccountAdapter(DefaultAccountAdapter):
     def pre_login(self, request, user, **kwargs):
         if not isinstance(user, User) or not login_allowed(user):
-            from allauth.account.internal.stagekit import clear_login
+            from django.contrib.auth import logout
 
-            clear_login(request)
+            logout(request)
             return JsonResponse({"code": "account_disabled"}, status=403)
         return super().pre_login(request, user, **kwargs)
 
     def is_reauthentication_required(self, *, app, **kwargs):
+        # Supported policy extension: a just-completed password login is recent
+        # assurance too. Allauth still owns any existing MFA login challenge.
         request = context.request
         if request and request.user.is_authenticated:
-            from .security import proved_factor
-
-            recent_password = any(
+            if any(
                 record.get("method") == "password"
                 and record.get("at", 0) >= time.time() - 300
                 for record in get_authentication_records(request, request.user)
-            )
-            if recent_password and (
-                not totp_enrolled(request.user) or proved_factor(request, recent=True)
             ):
                 return False
         return True

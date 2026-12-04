@@ -23,13 +23,15 @@ async function execute<T>(
     const result = await operation(await options());
     if (!result.response) throw new ApiFailure("network");
     const body = result.data ?? result.error;
-    if (!accepted.includes(result.response.status)) {
-      const code = contract.zApplicationError.safeParse(body);
+    const code = contract.zApplicationError.safeParse(body);
+    if (!accepted.includes(result.response.status) || code.success) {
       const reauthentication = contract.zReauthenticationResponse.safeParse(body);
       const validation = contract.zErrorResponse.safeParse(body);
       const upstreamCode = validation.success ? validation.data.errors?.[0]?.code : undefined;
       if (
-        result.response.status === 401 &&
+        (result.response.status === 401 ||
+          (code.success &&
+            ["password_change_required", "mfa_enrollment_required"].includes(code.data.code))) &&
         !reauthentication.success &&
         (!code.success || code.data.code !== "reauthentication_required")
       )
@@ -73,18 +75,30 @@ async function options() {
 
 const authentication = contract.zAuthenticatedResponse.or(contract.zAuthenticationResponse);
 export const accountApi = {
-  session: () =>
-    execute(contract.zSessionResponse, (o) => sdk.clubConsoleBackendAccountsApiSession(o)),
+  session: async () => {
+    const application = await execute(contract.zSessionResponse, (o) =>
+      sdk.clubConsoleBackendAccountsApiSession(o),
+    );
+    if (application.authenticated) return application;
+    // Pending challenges belong to allauth. Discover them through its supported
+    // session API, not application-owned stage/session-key conventions.
+    const identity = await execute(
+      authentication,
+      (o) => sdk.getAllauthBrowserV1AuthSession(o),
+      [200, 401],
+    );
+    const challenge =
+      "flows" in identity.data &&
+      identity.data.flows.some((flow) => flow.id === "mfa_authenticate" && flow.is_pending);
+    return { ...application, step: challenge ? "challenge_login" : "login" };
+  },
   login: (identifier: string, password: string) =>
     execute(
       authentication,
       (o) =>
         sdk.postAllauthBrowserV1AuthLogin({
           ...o,
-          body:
-            identifier.toLowerCase() === "admin"
-              ? { username: "admin", password }
-              : { email: identifier, password },
+          body: { username: identifier, password },
         }),
       [200, 401],
     ),
@@ -99,26 +113,16 @@ export const accountApi = {
     ),
   logout: () =>
     execute(authentication, (o) => sdk.deleteAllauthBrowserV1AuthSession(o), [200, 401]),
-  exchange: (token: string) =>
-    execute(contract.zSessionResponse, (o) =>
-      sdk.clubConsoleBackendAccountsApiExchange({ ...o, body: { token } }),
-    ),
-  setupPassword: (password: string) =>
-    execute(contract.zSessionResponse, (o) =>
-      sdk.clubConsoleBackendAccountsApiSetupPassword({ ...o, body: { password } }),
-    ),
-  finish: () =>
-    execute(contract.zSessionResponse, (o) =>
-      sdk.clubConsoleBackendAccountsApiFinish({ ...o, body: { recovery_codes_saved: true } }),
-    ),
   totp: () =>
     execute(
       contract.zHeadlessTotpSetupInfo,
       (o) => sdk.getAllauthBrowserV1AccountAuthenticatorsTotp(o),
       [404],
     ),
-  setupTotp: () =>
-    execute(contract.zTotpSetupResponse, (o) => sdk.clubConsoleBackendAccountsApiSetupTotp(o)),
+  setupTotp: async () => {
+    const result = await accountApi.totp();
+    return result.meta;
+  },
   enroll: (code: string) =>
     execute(contract.zPostAllauthBrowserV1AccountAuthenticatorsTotpResponse, (o) =>
       sdk.postAllauthBrowserV1AccountAuthenticatorsTotp({ ...o, body: { code } }),
@@ -146,9 +150,9 @@ export const accountApi = {
     execute(contract.zAccountPage, (o) =>
       sdk.clubConsoleBackendAccountsApiAccounts({ ...o, query: { offset } }),
     ),
-  create: (email: string) =>
+  create: (username: string) =>
     execute(contract.zCreatedAccountResponse, (o) =>
-      sdk.clubConsoleBackendAccountsApiCreateAccount({ ...o, body: { email } }),
+      sdk.clubConsoleBackendAccountsApiCreateAccount({ ...o, body: { username } }),
     ),
   update: (id: number, body: UpdateAccountInput) =>
     execute(contract.zAccountResponse, (o) =>
@@ -167,7 +171,7 @@ export const accountApi = {
       }),
     ),
   recovery: (id: number) =>
-    execute(contract.zLinkResponse, (o) =>
+    execute(contract.zTemporaryPasswordResponse, (o) =>
       sdk.clubConsoleBackendAccountsApiPasswordRecovery({ ...o, path: { account_id: id } }),
     ),
   reset: (id: number) =>

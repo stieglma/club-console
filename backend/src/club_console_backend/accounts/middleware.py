@@ -1,20 +1,20 @@
-"""Apply lifecycle/revocation/setup restrictions to direct allauth calls too."""
+"""Narrow headless surface and security-version revocation.
 
-from datetime import timedelta
-from typing import cast
+Allauth owns authentication stages. Our only interrupted-login state is a version
+snapshot recorded by its documented authentication_step_completed signal. A short
+per-account transaction prevents credential replacement racing authentication or
+an enrollment write; no cross-account lock surrounds password checking.
+"""
 
-from allauth.account.internal.flows.login import record_authentication
-from allauth.account.internal.stagekit import get_pending_stage
-from django.conf import settings
+from contextlib import nullcontext
+
 from django.contrib.auth import logout
 from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import CsrfViewMiddleware
-from django.utils import timezone
 
-from .access import AccessDenied, login_allowed, totp_enrolled
+from .access import login_allowed, totp_enrolled
 from .models import User
-from .security import proved_factor, require_session
 
 HEADLESS = "/_allauth/browser/v1/"
 ALLOWED = {
@@ -39,178 +39,94 @@ class SecurityMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        relevant = request.path.startswith(
-            ("/_allauth/", "/api/auth/", "/api/administration/")
-        )
-        if not relevant:
+        if not request.path.startswith(("/_allauth/", "/api/")):
             return self.get_response(request)
-        if request.path.startswith("/_allauth/") and (
-            not request.path.startswith(HEADLESS)
-            or request.method
-            not in ALLOWED.get(request.path.removeprefix(HEADLESS), set())
-        ):
-            return error("not_found", 404)
-        # Administration services take the global lock only for their mutations.
-        # Serialize setup/MFA writes per account, not across unrelated accounts.
-        account_write = (
-            request.method == "POST"
-            and request.user.is_authenticated
-            and request.path.startswith((HEADLESS, "/api/auth/setup/"))
-        )
-        if account_write:
-            with transaction.atomic():
-                User.objects.select_for_update().filter(pk=request.user.pk).first()
-                response = self.handle(request)
-        else:
-            response = self.handle(request)
-        response["Cache-Control"] = "no-store"
-        response["Referrer-Policy"] = "no-referrer"
-        return response
-
-    def handle(self, request):
-        path = request.path
-        route = path.removeprefix(HEADLESS)
-        headless = path.startswith("/_allauth/")
+        headless = request.path.startswith("/_allauth/")
+        route = request.path.removeprefix(HEADLESS)
         if headless and (
-            not path.startswith(HEADLESS)
+            not request.path.startswith(HEADLESS)
             or request.method not in ALLOWED.get(route, set())
         ):
             return error("not_found", 404)
-        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        unsafe = request.method not in {"GET", "HEAD", "OPTIONS"}
+        if unsafe:
             rejected = CsrfViewMiddleware(self.get_response).process_view(
                 request, lambda request: None, (), {}
             )
             if rejected:
                 return error("csrf_failed")
-        if request.user.is_authenticated:
-            # Never trust a previously resolved lazy user's lifecycle/version.
-            user = User.objects.filter(pk=request.user.pk).first()
-            if user is None:
-                logout(request)
-                return error("session_expired", 401)
-            request.user = user
-            if not login_allowed(user):
-                logout(request)
-                return error("account_disabled", 401)
-            if request.session.get("security_version") != user.security_version:
-                logout(request)
-                return error("session_expired", 401)
-        stage = get_pending_stage(request)
-        if stage:
-            request._verified_security = request.session.get("partial_security")
-            user = cast(User, stage.login.user)
-            if not login_allowed(user) or request.session.get("partial_security") != [
-                user.pk,
-                user.security_version,
-            ]:
-                logout(request)
-                return error("session_expired", 401)
-        if headless and request.user.is_authenticated:
-            user = request.user
-            if route.startswith("account/"):
-                if user.password_change_required:
-                    return error("password_setup_required")
-                if route == "account/authenticators/totp":
-                    # No replacing an enrolled secret through the setup path.
-                    if totp_enrolled(user):
-                        return error("authenticator_already_enrolled")
-                elif (
-                    route == "account/authenticators/recovery-codes"
-                    and not totp_enrolled(user)
-                ):
-                    return error("mfa_required")
-                elif route == "account/password/change":
-                    try:
-                        require_session(request, recent=True)
-                    except AccessDenied as exc:
-                        return error(exc.code)
-                elif not proved_factor(request):
-                    return error("mfa_required")
-        before_enrolled = request.user.is_authenticated and totp_enrolled(request.user)
-        before_password = (
-            request.user.password if request.user.is_authenticated else None
+        # Serialize only credential writes, never an entire password login or
+        # its IP-scoped rate-limit transaction. The backend locks checking and
+        # transparent hash upgrades separately through its public authenticate.
+        account_write = (
+            headless
+            and unsafe
+            and route.startswith("account/")
+            and request.user.is_authenticated
         )
-        response = self.get_response(request)
-        if request.method in {"GET", "HEAD", "OPTIONS"}:
-            return response
-        # Password verification and grant derivation have completed. Revalidate
-        # the identity/version they proved under a short per-account lock before
-        # publishing session credentials. Never upgrade a stale session version.
-        with transaction.atomic():
-            return self.finalize(
-                request, response, headless, route, before_enrolled, before_password
-            )
-
-    def finalize(
-        self, request, response, headless, route, before_enrolled, before_password
-    ):
-        if request.user.is_authenticated:
-            current = (
+        with transaction.atomic() if account_write else nullcontext():
+            if account_write:
                 User.objects.select_for_update().filter(pk=request.user.pk).first()
-            )
+            response = self.handle(request, headless, route)
+        response["Cache-Control"] = "no-store"
+        response["Referrer-Policy"] = "no-referrer"
+        return response
+
+    def expired(self, request):
+        logout(request)
+        # Discovery must remain usable after revocation, including during app
+        # startup. Never trust arbitrary new authentication-prefixed routes.
+        if request.method == "GET" and request.path in {
+            "/api/csrf",
+            "/api/auth/session",
+            HEADLESS + "auth/session",
+        }:
+            return self.get_response(request)
+        return error("session_expired", 401)
+
+    def handle(self, request, headless, route):
+        snapshot = request.session.get("credential_version")
+        if snapshot:
+            current = User.objects.filter(pk=snapshot[0]).first()
             if (
                 current is None
                 or not login_allowed(current)
-                or current.security_version != request.user.security_version
-                or getattr(
-                    request,
-                    "_verified_security",
-                    [current.pk, current.security_version],
-                )
-                != [current.pk, current.security_version]
+                or snapshot != [current.pk, current.security_version]
             ):
-                logout(request)
-                return error("session_expired", 401)
+                return self.expired(request)
+        if request.user.is_authenticated:
+            current = User.objects.filter(pk=request.user.pk).first()
+            if (
+                current is None
+                or not login_allowed(current)
+                or request.session.get("security_version") != current.security_version
+            ):
+                return self.expired(request)
             request.user = current
-            if "security_version" not in request.session:
-                request.session.set_expiry(
-                    timezone.now() + timedelta(seconds=settings.SESSION_COOKIE_AGE)
-                )
-            request.session["security_version"] = request.user.security_version
-            request.session.pop("partial_security", None)
-            if (
-                headless
-                and route == "account/authenticators/totp"
-                and request.method == "POST"
-                and response.status_code < 400
-                and not before_enrolled
-                and totp_enrolled(request.user)
-            ):
-                request.user.state = User.State.PENDING
-                request.user.save(update_fields=["state"])
-                record_authentication(request, request.user, method="mfa", type="totp")
-            if (
-                headless
-                and route == "account/password/change"
-                and response.status_code < 400
-            ):
-                from .access import revoke_sessions
-
-                if request.user.password != before_password:
-                    revoke_sessions(request.user)
-                    request.session["security_version"] = request.user.security_version
-        else:
-            stage = get_pending_stage(request)
-            if stage:
-                candidate = cast(User, stage.login.user)
-                current = (
-                    User.objects.select_for_update().filter(pk=candidate.pk).first()
-                )
+            if headless and route.startswith("account/"):
                 if (
-                    current is None
-                    or not login_allowed(current)
-                    or current.security_version != candidate.security_version
-                    or getattr(
-                        request,
-                        "_verified_security",
-                        request.session.get("partial_security"),
-                    )
-                    != [current.pk, current.security_version]
+                    current.password_change_required
+                    and route != "account/password/change"
                 ):
-                    logout(request)
-                    return error("session_expired", 401)
-                request.session["partial_security"] = [
-                    current.pk,
-                    current.security_version,
-                ]
+                    return error("password_change_required")
+                if route == "account/authenticators/totp" and totp_enrolled(current):
+                    return error("authenticator_already_enrolled")
+                if (
+                    route == "account/authenticators/recovery-codes"
+                    and not totp_enrolled(current)
+                ):
+                    return error("mfa_enrollment_required")
+        response = self.get_response(request)
+        snapshot = request.session.get("credential_version")
+        current = User.objects.filter(pk=snapshot[0]).first() if snapshot else None
+        if snapshot and (
+            current is None
+            or not login_allowed(current)
+            or snapshot != [current.pk, current.security_version]
+        ):
+            return self.expired(request)
+        if request.user.is_authenticated:
+            if current is None or current.pk != request.user.pk:
+                return self.expired(request)
+            request.session["security_version"] = current.security_version
         return response

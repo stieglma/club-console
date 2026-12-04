@@ -3,25 +3,20 @@
 import uuid
 
 import django.db.models.deletion
-import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
 
 
 def initialize_access(apps, schema_editor):
     User = apps.get_model("accounts", "User")
-    seen = set()
     for user in User.objects.using(schema_editor.connection.alias).all():
-        email = user.email.strip().lower()
-        if not email or email in seen or user.is_staff or user.is_superuser:
+        if user.is_staff or user.is_superuser:
             raise RuntimeError(
-                "Legacy accounts need unique nonempty emails and no Django admin flags "
-                "before applying the application access migration."
+                "Legacy accounts must have no Django admin flags before applying "
+                "the application access migration."
             )
-        seen.add(email)
-        user.email = email
         user.identity = uuid.uuid4()
-        user.save(update_fields=["email", "identity"])
+        user.save(update_fields=["identity"])
     apps.get_model("accounts", "AccessLock").objects.using(
         schema_editor.connection.alias
     ).create(pk=1)
@@ -194,28 +189,9 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="user",
             constraint=models.UniqueConstraint(
-                django.db.models.functions.text.Lower("email"),
-                condition=models.Q(("email", ""), _negated=True),
-                name="account_email_ci_unique",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="user",
-            constraint=models.UniqueConstraint(
                 condition=models.Q(("is_bootstrap", True)),
                 fields=("is_bootstrap",),
                 name="one_bootstrap_account",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="user",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("is_bootstrap", True),
-                    models.Q(("email", ""), _negated=True),
-                    _connector="OR",
-                ),
-                name="ordinary_account_requires_email",
             ),
         ),
         migrations.AddConstraint(

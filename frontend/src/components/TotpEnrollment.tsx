@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from "react";
 import { accountApi } from "@/api/accounts";
-import type { TotpSetupResponse } from "@/api/generated/types.gen";
+import QRCode from "qrcode";
+
+type TotpSetup = Awaited<ReturnType<typeof accountApi.setupTotp>>;
 import { errorText, t } from "@/lib/i18n";
+import type { SessionResponse } from "@/api/generated/types.gen";
+import { useSensitiveAction } from "@/components/useSensitiveAction";
 
 export function TotpEnrollment({
   onEnrolled,
-  onSkip,
   onCancel,
   initialSetup,
+  session,
 }: {
   onEnrolled: () => Promise<void>;
-  onSkip?: () => Promise<void>;
+  session: SessionResponse;
   onCancel?: () => void;
-  initialSetup?: TotpSetupResponse;
+  initialSetup?: TotpSetup;
 }) {
-  const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const initial = useRef<Promise<TotpSetupResponse> | null>(null);
+  const [setup, setSetup] = useState<TotpSetup | null>(null);
+  const [qr, setQr] = useState("");
+  const { run, busy, message, setMessage, confirmation } = useSensitiveAction(session);
+  const initial = useRef<Promise<TotpSetup> | null>(null);
   useEffect(() => {
     initial.current ??= initialSetup ? Promise.resolve(initialSetup) : accountApi.setupTotp();
     let active = true;
     void initial.current
-      .then((result) => {
-        if (active) setSetup(result);
+      .then(async (result) => {
+        const image = await QRCode.toDataURL(result.totp_url);
+        if (active) {
+          setSetup(result);
+          setQr(image);
+        }
       })
       .catch((error: unknown) => {
         if (active) setMessage(errorText(error));
@@ -32,32 +40,14 @@ export function TotpEnrollment({
       active = false;
     };
   }, []);
-  async function perform(action: () => Promise<void>) {
-    setBusy(true);
-    setMessage("");
-    try {
-      await action();
-    } catch (error) {
-      setMessage(errorText(error));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <section className="totp-enrollment" aria-labelledby="totp-title">
       <h2 id="totp-title">{t("auth.totp")}</h2>
       <p className="auth-description">{t("auth.scanQr")}</p>
-      {onSkip && <p className="auth-description">{t("auth.optionalTotp")}</p>}
       {message && <p role="alert">{message}</p>}
       {setup && (
         <>
-          <img
-            className="auth-qr"
-            src={setup.qr_code}
-            width={224}
-            height={224}
-            alt={t("auth.qrAlt")}
-          />
+          <img className="auth-qr" src={qr} width={224} height={224} alt={t("auth.qrAlt")} />
           <details className="auth-manual">
             <summary>{t("auth.manualKey")}</summary>
             <p>{t("auth.secret")}</p>
@@ -69,10 +59,7 @@ export function TotpEnrollment({
         onSubmit={(event) => {
           event.preventDefault();
           const code = String(new FormData(event.currentTarget).get("code") ?? "");
-          void perform(async () => {
-            await accountApi.enroll(code);
-            await onEnrolled();
-          });
+          void run(() => accountApi.enroll(code), onEnrolled);
         }}
       >
         <label>
@@ -90,11 +77,7 @@ export function TotpEnrollment({
           {t("auth.confirmTotp")}
         </button>
       </form>
-      {onSkip && (
-        <button className="auth-secondary" disabled={busy} onClick={() => void perform(onSkip)}>
-          {t("auth.skip")}
-        </button>
-      )}
+      {confirmation}
       {onCancel && (
         <button className="auth-secondary" disabled={busy} onClick={onCancel}>
           {t("auth.cancel")}

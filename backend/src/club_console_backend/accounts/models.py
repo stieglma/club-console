@@ -1,6 +1,7 @@
 import uuid
 
 from django.contrib.auth.models import AbstractUser, Group
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -9,12 +10,23 @@ class User(AbstractUser):
     """Local identity; technical administration is independent of Django staff."""
 
     class State(models.TextChoices):
-        PENDING = "pending", "Pending setup"
         ACTIVE = "active", "Active"
         DISABLED = "disabled", "Disabled"
 
+    REQUIRED_FIELDS = []
+
+    username = models.CharField(
+        max_length=150,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"\A[A-Za-z0-9_.-]+\Z",
+                "Use ASCII letters, numbers, hyphens, underscores and periods only.",
+            )
+        ],
+    )
     identity = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.ACTIVE)
     is_technical_admin = models.BooleanField(default=False)
     is_bootstrap = models.BooleanField(default=False, editable=False)
     bootstrap_login_disabled = models.BooleanField(default=False, editable=False)
@@ -25,9 +37,8 @@ class User(AbstractUser):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                Lower("email"),
-                condition=~models.Q(email=""),
-                name="account_email_ci_unique",
+                Lower("username"),
+                name="account_username_ci_unique",
             ),
             models.UniqueConstraint(
                 fields=["is_bootstrap"],
@@ -35,8 +46,8 @@ class User(AbstractUser):
                 name="one_bootstrap_account",
             ),
             models.CheckConstraint(
-                condition=models.Q(is_bootstrap=True) | ~models.Q(email=""),
-                name="ordinary_account_requires_email",
+                condition=models.Q(username__regex=r"^[A-Za-z0-9_.-]+$"),
+                name="account_username_ascii",
             ),
             models.CheckConstraint(
                 condition=models.Q(is_staff=False, is_superuser=False),
@@ -86,21 +97,6 @@ class SecurityAudit(models.Model):
 
     class Meta:
         ordering = ["-id"]
-
-
-class SetupGrant(models.Model):
-    class Purpose(models.TextChoices):
-        INITIAL = "initial", "Initial setup"
-        PASSWORD = "password", "Password recovery"
-        OPERATOR = "operator", "Operator recovery"
-
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    digest = models.CharField(max_length=64, unique=True)
-    file_delivered = models.BooleanField(default=False, editable=False)
-    purpose = models.CharField(max_length=16, choices=Purpose.choices)
-    expires_at = models.DateTimeField()
-    consumed_at = models.DateTimeField(null=True)
-    revoked_at = models.DateTimeField(null=True)
 
 
 class AccessLock(models.Model):

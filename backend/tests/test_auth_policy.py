@@ -74,26 +74,22 @@ def test_mfa_encryption_has_no_plaintext_or_django_secret_key_fallback(key):
 def test_pending_enrollment_secrets_are_encrypted_in_database_sessions(
     settings, caplog
 ):
-    from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
     from cryptography.fernet import Fernet
     from django.contrib.sessions.backends.db import SessionStore as DatabaseSessionStore
 
     from club_console_backend.accounts.sessions import SessionStore
 
     secret = "PUBLICSYNTHETICENROLLMENTSEED"
-    payload = {SECRET_SESSION_KEY: secret, "ordinary": "preserved"}
+    payload = {"arbitrary-allauth-state": secret, "ordinary": "preserved"}
     store = SessionStore()
     encoded = store.encode(payload)
-    raw = DatabaseSessionStore().decode(encoded)
-    assert raw[SECRET_SESSION_KEY] != secret
-    assert (
-        Fernet(settings.AUTH_MFA_ENCRYPTION_KEY)
-        .decrypt(raw[SECRET_SESSION_KEY].encode())
-        .decode()
-        == secret
+    assert DatabaseSessionStore().decode(encoded) == {}
+    decrypted = (
+        Fernet(settings.AUTH_MFA_ENCRYPTION_KEY).decrypt(encoded.encode()).decode()
     )
+    assert DatabaseSessionStore().decode(decrypted) == payload
     assert store.decode(encoded) == payload
-    assert payload[SECRET_SESSION_KEY] == secret
+    assert payload["arbitrary-allauth-state"] == secret
     # A missing/wrong key fails closed without leaking the enrollment material.
     settings.AUTH_MFA_ENCRYPTION_KEY = Fernet.generate_key().decode()
     assert store.decode(encoded) == {}

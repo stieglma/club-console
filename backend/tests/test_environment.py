@@ -39,7 +39,7 @@ def test_application_settings_consume_typed_blob_not_raw_variables() -> None:
         "AUTH_TOTP_REQUIRED": True,
         "DISABLE_DEFAULT_ADMIN_ACCOUNT": False,
         "APP_URL": "http://127.0.0.1:8000",
-        "BOOTSTRAP_LINK_FILE": "",
+        "BOOTSTRAP_PASSWORD_FILE": "",
         "AUTH_MFA_ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
         "DJANGO_SECRET_KEY": "public-test-key-" + "0" * 50,
         "DJANGO_DEBUG": True,

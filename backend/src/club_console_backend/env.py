@@ -48,7 +48,7 @@ class Env(TypedDict):
     """Operator-only switch; does not remove or reset the fallback identity."""
     APP_URL: str
     """Canonical frontend origin; production must explicitly use HTTPS."""
-    BOOTSTRAP_LINK_FILE: NotRequired[str]
+    BOOTSTRAP_PASSWORD_FILE: NotRequired[str]
     """Empty selects an automatic private directory below the system temporary directory."""
     AUTH_MFA_ENCRYPTION_KEY: str
     """Dedicated Fernet key; keep outside database backups and source control.
@@ -143,9 +143,9 @@ class EnvAttrs:
         return self._values["APP_URL"]
 
     @property
-    def BOOTSTRAP_LINK_FILE(self) -> str | None:
+    def BOOTSTRAP_PASSWORD_FILE(self) -> str | None:
         """Empty selects an automatic private directory below the system temporary directory."""
-        return self._values.get("BOOTSTRAP_LINK_FILE")
+        return self._values.get("BOOTSTRAP_PASSWORD_FILE")
 
     @property
     def AUTH_MFA_ENCRYPTION_KEY(self) -> str:

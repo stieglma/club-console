@@ -10,13 +10,11 @@ from collections.abc import Iterable
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import F
-from django.utils import timezone
 
 from .catalogue import ALL_PERMISSIONS, DEFAULT_GROUPS, ROLES, Permission
-from .models import AccessLock, GroupPolicy, GroupRole, SecurityAudit, SetupGrant, User
+from .models import AccessLock, GroupPolicy, GroupRole, SecurityAudit, User
 
 
 class AccessDenied(Exception):
@@ -168,26 +166,23 @@ def ensure_other_admin(target: User) -> None:
         raise AccessDenied("last_technical_admin")
 
 
-def revoke_sessions(user: User, *, revoke_grants: bool = True) -> None:
-    if revoke_grants:
-        SetupGrant.objects.filter(user=user, consumed_at=None, revoked_at=None).update(
-            revoked_at=timezone.now()
-        )
+def revoke_sessions(user: User) -> None:
     User.objects.filter(pk=user.pk).update(security_version=F("security_version") + 1)
     user.refresh_from_db(fields=["security_version"])
 
 
-@transaction.atomic
-def create_account(actor: User, email: str) -> User:
-    access_lock()
-    actor = locked_actor(actor, "users.write")
-    email = email.strip().lower()
-    validate_email(email)
-    user = User(email=email, username=str(uuid.uuid4()))
-    user.set_unusable_password()
-    user.save()
-    audit("account.created", actor, user)
-    return user
+def create_account(actor: User, username: str) -> tuple[User, str]:
+    password = str(uuid.uuid4())
+    user = User(username=username)
+    user.full_clean(exclude=["password", "email"])
+    # Expensive password hashing must not hold the cross-account access lock.
+    user.set_password(password)
+    with transaction.atomic():
+        access_lock()
+        actor = locked_actor(actor, "users.write")
+        user.save()
+        audit("account.created", actor, user)
+    return user, password
 
 
 @transaction.atomic
@@ -249,11 +244,15 @@ def change_memberships(actor: User, target_id: int, group_ids: Iterable[int]) ->
 
 @transaction.atomic
 def update_account(
-    actor: User, target_id: int, *, email: str | None = None, active: bool | None = None
+    actor: User,
+    target_id: int,
+    *,
+    username: str | None = None,
+    active: bool | None = None,
 ) -> User:
     access_lock()
     actor = locked_actor(actor, "users.write")
-    target = User.objects.get(pk=target_id)
+    target = User.objects.select_for_update().get(pk=target_id)
     can_manage_sensitive(actor, target)
     before = {"state": target.state, "active": bool(target.is_active)}
     if active is False:
@@ -268,26 +267,16 @@ def update_account(
     elif active is True:
         User.objects.filter(pk=target.pk).update(is_active=True)
         target.refresh_from_db(fields=["is_active"])
-        target.state = (
-            User.State.PENDING if target.password_change_required else User.State.ACTIVE
-        )
-    if email is not None:
-        email = email.strip().lower()
-        validate_email(email)
-        target.email = email
-        from allauth.account.models import EmailAddress
-
-        EmailAddress.objects.filter(user=target).delete()
-        EmailAddress.objects.create(
-            user=target, email=email, primary=True, verified=False
-        )
-        revoke_sessions(target)
+        target.state = User.State.ACTIVE
+    if username is not None:
+        target.username = username
+        target.full_clean(exclude=["email"])
     target.save()
     audit(
         "account.updated",
         actor,
         target,
-        email_changed=email is not None,
+        username_changed=username is not None,
         before=before,
         after={"state": target.state, "active": bool(target.is_active)},
     )

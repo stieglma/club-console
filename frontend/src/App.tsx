@@ -20,7 +20,7 @@ export function App() {
 
 function Shell({ session, refresh }: { session: SessionResponse; refresh: () => Promise<void> }) {
   const pathname = usePathname();
-  const home = pathname === "/" || pathname === "/setup";
+  const home = pathname === "/";
   const administration =
     pathname === "/users"
       ? "accounts"
@@ -254,7 +254,7 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
           <PersonalSecurity session={session} refresh={refresh} />
         ) : home ? (
           <section className="security-card">
-            <p>{session.email}</p>
+            <p>{session.username}</p>
           </section>
         ) : page && !canView(page.groupId) ? (
           <p role="alert">{t("error.forbidden")}</p>

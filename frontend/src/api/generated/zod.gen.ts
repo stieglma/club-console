@@ -7,12 +7,12 @@ import * as z from 'zod';
  */
 export const zAccountResponse = z.object({
     bootstrap: z.boolean(),
-    email: z.string(),
     groups: z.array(z.int()),
     id: z.int(),
     identity: z.string(),
     state: z.string(),
-    technical_admin: z.boolean()
+    technical_admin: z.boolean(),
+    username: z.string()
 });
 
 /**
@@ -97,7 +97,7 @@ export const zConflictResponse = z.object({
  * CreateAccountInput
  */
 export const zCreateAccountInput = z.object({
-    email: z.string().min(3).max(254)
+    username: z.string().min(1).max(150).regex(/^[A-Za-z0-9_.-]+$/)
 });
 
 /**
@@ -105,13 +105,13 @@ export const zCreateAccountInput = z.object({
  */
 export const zCreatedAccountResponse = z.object({
     bootstrap: z.boolean(),
-    email: z.string(),
     groups: z.array(z.int()),
     id: z.int(),
     identity: z.string(),
-    setup_link: z.string(),
     state: z.string(),
-    technical_admin: z.boolean()
+    technical_admin: z.boolean(),
+    temporary_password: z.string(),
+    username: z.string()
 });
 
 /**
@@ -134,13 +134,6 @@ export const zErrorResponse = z.object({
         param: z.string().optional()
     })).optional(),
     status: z.literal(400).optional()
-});
-
-/**
- * FinishInput
- */
-export const zFinishInput = z.object({
-    recovery_codes_saved: z.boolean().optional().default(false)
 });
 
 export const zForbiddenResponse = z.object({
@@ -177,15 +170,6 @@ export const zHeadlessTotpSetupInfo = z.object({
     status: z.literal(404)
 });
 
-/**
- * LinkResponse
- */
-export const zLinkResponse = z.object({
-    expires_in_hours: z.int().optional().default(24),
-    link: z.string(),
-    notification_required: z.boolean().optional().default(true)
-});
-
 export const zMfaAuthenticate = z.object({
     code: zAuthenticatorCode
 });
@@ -204,13 +188,6 @@ export const zMembershipInput = z.object({
 export const zPassword = z.string();
 
 /**
- * PasswordInput
- */
-export const zPasswordInput = z.object({
-    password: z.string().min(1).max(1024)
-});
-
-/**
  * The phone number.
  *
  */
@@ -223,18 +200,6 @@ export const zProvider = z.object({
     name: z.string(),
     openid_configuration_url: z.string().optional()
 });
-
-/**
- * The provider specific account ID.
- *
- */
-export const zProviderAccountId = z.string();
-
-/**
- * The provider ID.
- *
- */
-export const zProviderId = z.string();
 
 export const zReauthenticate = z.object({
     password: zPassword
@@ -320,13 +285,13 @@ export const zSessionGoneResponse = z.object({
 export const zSessionResponse = z.object({
     admitted: z.boolean().optional().default(false),
     authenticated: z.boolean(),
-    email: z.string().optional().default(''),
     notice: zSecurityNotice.nullish(),
     permissions: z.array(z.string()).optional(),
     step: z.string(),
     technical_admin: z.boolean().optional().default(false),
     totp_enrolled: z.boolean().optional().default(false),
-    totp_required: z.boolean().optional().default(true)
+    totp_required: z.boolean().optional().default(true),
+    username: z.string().optional().default('')
 });
 
 export const zStatusOk = z.literal(200);
@@ -343,6 +308,14 @@ export const zSuccessResponse = z.object({
  */
 export const zTechnicalInput = z.object({
     enabled: z.boolean()
+});
+
+/**
+ * TemporaryPasswordResponse
+ */
+export const zTemporaryPasswordResponse = z.object({
+    notification_required: z.boolean().optional().default(true),
+    temporary_password: z.string()
 });
 
 /**
@@ -373,31 +346,15 @@ export const zTotpAuthenticator = zBaseAuthenticator.and(z.object({
 }));
 
 /**
- * TokenInput
- */
-export const zTokenInput = z.object({
-    token: z.string().min(32).max(128)
-});
-
-/**
- * TotpSetupResponse
- */
-export const zTotpSetupResponse = z.object({
-    qr_code: z.string(),
-    secret: z.string()
-});
-
-/**
  * UpdateAccountInput
  */
 export const zUpdateAccountInput = z.object({
     active: z.boolean().nullish(),
-    email: z.string().max(254).nullish()
+    username: z.string().min(1).max(150).regex(/^[A-Za-z0-9_.-]+$/).nullish()
 });
 
 export const zUser = z.object({
     display: z.string(),
-    email: z.string().optional(),
     has_usable_password: z.boolean(),
     id: z.int().optional(),
     username: z.string()
@@ -412,37 +369,13 @@ export const zUsername = z.string();
 export const zAuthenticationMethod = z.union([
     z.object({
         at: zTimestamp,
-        email: zEmail.optional(),
         method: z.enum(['password']),
         username: zUsername.optional()
     }),
     z.object({
         at: zTimestamp,
-        email: zEmail,
-        method: z.enum(['password_reset'])
-    }),
-    z.object({
-        at: zTimestamp,
-        email: zEmail,
-        method: z.enum(['code']),
-        reauthenticated: z.literal(true).optional()
-    }),
-    z.object({
-        at: zTimestamp,
-        method: z.enum(['code']),
-        phone: zPhone,
-        reauthenticated: z.literal(true).optional()
-    }),
-    z.object({
-        at: zTimestamp,
         method: z.enum(['password']),
         reauthenticated: z.literal(true)
-    }),
-    z.object({
-        at: zTimestamp,
-        method: z.enum(['socialaccount']),
-        provider: zProviderId,
-        uid: zProviderAccountId
     }),
     z.object({
         at: zTimestamp,
@@ -465,17 +398,9 @@ export const zAuthenticatedResponse = z.object({
 
 export const zLogin = z.object({
     password: zPassword
-}).and(z.union([
-    z.object({
-        username: zUsername
-    }),
-    z.object({
-        email: zEmail
-    }),
-    z.object({
-        phone: zPhone
-    })
-]));
+}).and(z.object({
+    username: zUsername
+}));
 
 export const zReauthenticationRequired = z.object({
     flows: z.array(zFlow),
@@ -680,7 +605,7 @@ export const zClubConsoleBackendAccountsApiPasswordRecoveryPath = z.object({
 /**
  * OK
  */
-export const zClubConsoleBackendAccountsApiPasswordRecoveryResponse = zLinkResponse;
+export const zClubConsoleBackendAccountsApiPasswordRecoveryResponse = zTemporaryPasswordResponse;
 
 export const zClubConsoleBackendAccountsApiTechnicalAdminBody = zTechnicalInput;
 
@@ -724,36 +649,10 @@ export const zClubConsoleBackendAccountsApiDeleteGroupPath = z.object({
  */
 export const zClubConsoleBackendAccountsApiDeleteGroupResponse = zSuccessResponse;
 
-export const zClubConsoleBackendAccountsApiExchangeBody = zTokenInput;
-
-/**
- * OK
- */
-export const zClubConsoleBackendAccountsApiExchangeResponse = zSessionResponse;
-
 /**
  * OK
  */
 export const zClubConsoleBackendAccountsApiSessionResponse = zSessionResponse;
-
-export const zClubConsoleBackendAccountsApiFinishBody = zFinishInput;
-
-/**
- * OK
- */
-export const zClubConsoleBackendAccountsApiFinishResponse = zSessionResponse;
-
-export const zClubConsoleBackendAccountsApiSetupPasswordBody = zPasswordInput;
-
-/**
- * OK
- */
-export const zClubConsoleBackendAccountsApiSetupPasswordResponse = zSessionResponse;
-
-/**
- * OK
- */
-export const zClubConsoleBackendAccountsApiSetupTotpResponse = zTotpSetupResponse;
 
 /**
  * OK

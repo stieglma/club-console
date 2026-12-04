@@ -40,11 +40,11 @@ def require_session(request, permission=None, *, recent: bool = False):
             raise AccessDenied("csrf_failed")
     if request.session.get("security_version") != request.user.security_version:
         raise AccessDenied("session_expired")
-    if request.session.get("setup_grant"):
-        raise AccessDenied("setup_required")
+    if request.user.password_change_required:
+        raise AccessDenied("password_change_required")
+    if settings.AUTH_TOTP_REQUIRED and not totp_enrolled(request.user):
+        raise AccessDenied("mfa_enrollment_required")
     require_access(request.user, permission)
-    if not proved_factor(request):
-        raise AccessDenied("mfa_required")
     if recent:
         threshold = time.time() - 300
         password = any(

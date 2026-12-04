@@ -10,11 +10,11 @@ test("A technical administrator provisions accounts, assigns groups, and edits g
   await test.step("When the administrator creates an account and assigns Mitglied", async () => {
     await page.getByRole("button", { name: "Konto anlegen" }).click();
     const create = page.getByRole("dialog", { name: "Konto anlegen" });
-    await create.getByLabel("Anmelde-E-Mail").fill("ui-admin-e2e@example.org");
+    await create.getByLabel("Benutzername").fill("ui-admin-e2e");
     await create.getByRole("button", { name: "Konto anlegen" }).click();
     const row = page.getByRole("dialog", { name: "Benutzerkonto bearbeiten" });
     await expect(row).toBeVisible();
-    await expect(row.getByLabel(/Persönlicher Einrichtungslink/)).toHaveValue(/\/setup#token=/);
+    await expect(row.getByLabel(/Temporäres Passwort/)).toHaveValue(/[a-f0-9-]{36}/);
     const membership = row.getByRole("group", { name: "Zugriffsgruppen" });
     await membership.getByLabel("Mitglied", { exact: true }).check();
     const saved = page.waitForResponse(
@@ -23,7 +23,7 @@ test("A technical administrator provisions accounts, assigns groups, and edits g
     await row.getByRole("button", { name: "Speichern", exact: true }).click();
     expect((await saved).status()).toBe(200);
     await page.reload();
-    const accountRow = page.getByRole("row").filter({ hasText: "ui-admin-e2e@example.org" });
+    const accountRow = page.getByRole("row").filter({ hasText: "ui-admin-e2e" });
     await expect(accountRow.getByRole("button", { name: "Bearbeiten" })).toHaveAttribute(
       "aria-haspopup",
       "dialog",

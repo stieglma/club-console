@@ -27,10 +27,6 @@ export type AccountResponse = {
      */
     bootstrap: boolean;
     /**
-     * Email
-     */
-    email: string;
-    /**
      * Groups
      */
     groups: Array<number>;
@@ -50,6 +46,10 @@ export type AccountResponse = {
      * Technical Admin
      */
     technical_admin: boolean;
+    /**
+     * Username
+     */
+    username: string;
 };
 
 /**
@@ -149,32 +149,12 @@ export type AuthenticationMeta = BaseAuthenticationMeta & {
 
 export type AuthenticationMethod = {
     at: Timestamp;
-    email?: Email;
     method: 'password';
     username?: Username;
 } | {
     at: Timestamp;
-    email: Email;
-    method: 'password_reset';
-} | {
-    at: Timestamp;
-    email: Email;
-    method: 'code';
-    reauthenticated?: true;
-} | {
-    at: Timestamp;
-    method: 'code';
-    phone: Phone;
-    reauthenticated?: true;
-} | {
-    at: Timestamp;
     method: 'password';
     reauthenticated: true;
-} | {
-    at: Timestamp;
-    method: 'socialaccount';
-    provider: ProviderId;
-    uid: ProviderAccountId;
 } | {
     at: Timestamp;
     method: 'mfa';
@@ -241,9 +221,9 @@ export type ConflictResponse = {
  */
 export type CreateAccountInput = {
     /**
-     * Email
+     * Username
      */
-    email: string;
+    username: string;
 };
 
 /**
@@ -254,10 +234,6 @@ export type CreatedAccountResponse = {
      * Bootstrap
      */
     bootstrap: boolean;
-    /**
-     * Email
-     */
-    email: string;
     /**
      * Groups
      */
@@ -271,10 +247,6 @@ export type CreatedAccountResponse = {
      */
     identity: string;
     /**
-     * Setup Link
-     */
-    setup_link: string;
-    /**
      * State
      */
     state: string;
@@ -282,6 +254,14 @@ export type CreatedAccountResponse = {
      * Technical Admin
      */
     technical_admin: boolean;
+    /**
+     * Temporary Password
+     */
+    temporary_password: string;
+    /**
+     * Username
+     */
+    username: string;
 };
 
 /**
@@ -319,16 +299,6 @@ export type ErrorResponse = {
         param?: string;
     }>;
     status?: 400;
-};
-
-/**
- * FinishInput
- */
-export type FinishInput = {
-    /**
-     * Recovery Codes Saved
-     */
-    recovery_codes_saved?: boolean;
 };
 
 export type Flow = {
@@ -432,33 +402,11 @@ export type HeadlessTotpSetupInfo = {
     status: 404;
 };
 
-/**
- * LinkResponse
- */
-export type LinkResponse = {
-    /**
-     * Expires In Hours
-     */
-    expires_in_hours?: number;
-    /**
-     * Link
-     */
-    link: string;
-    /**
-     * Notification Required
-     */
-    notification_required?: boolean;
-};
-
 export type Login = {
     password: Password;
-} & ({
+} & {
     username: Username;
-} | {
-    email: Email;
-} | {
-    phone: Phone;
-});
+};
 
 export type MfaAuthenticate = {
     code: AuthenticatorCode;
@@ -481,16 +429,6 @@ export type OptionalTimestamp = Timestamp | null;
  *
  */
 export type Password = string;
-
-/**
- * PasswordInput
- */
-export type PasswordInput = {
-    /**
-     * Password
-     */
-    password: string;
-};
 
 /**
  * The phone number.
@@ -525,18 +463,6 @@ export type Provider = {
      */
     openid_configuration_url?: string;
 };
-
-/**
- * The provider specific account ID.
- *
- */
-export type ProviderAccountId = string;
-
-/**
- * The provider ID.
- *
- */
-export type ProviderId = string;
 
 export type Reauthenticate = {
     password: Password;
@@ -634,10 +560,6 @@ export type SessionResponse = {
      * Authenticated
      */
     authenticated: boolean;
-    /**
-     * Email
-     */
-    email?: string;
     notice?: SecurityNotice | null;
     /**
      * Permissions
@@ -659,6 +581,10 @@ export type SessionResponse = {
      * Totp Required
      */
     totp_required?: boolean;
+    /**
+     * Username
+     */
+    username?: string;
 };
 
 export type StatusOk = 200;
@@ -688,34 +614,24 @@ export type TechnicalInput = {
 };
 
 /**
+ * TemporaryPasswordResponse
+ */
+export type TemporaryPasswordResponse = {
+    /**
+     * Notification Required
+     */
+    notification_required?: boolean;
+    /**
+     * Temporary Password
+     */
+    temporary_password: string;
+};
+
+/**
  * An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)
  *
  */
 export type Timestamp = number;
-
-/**
- * TokenInput
- */
-export type TokenInput = {
-    /**
-     * Token
-     */
-    token: string;
-};
-
-/**
- * TotpSetupResponse
- */
-export type TotpSetupResponse = {
-    /**
-     * Qr Code
-     */
-    qr_code: string;
-    /**
-     * Secret
-     */
-    secret: string;
-};
 
 /**
  * UpdateAccountInput
@@ -726,9 +642,9 @@ export type UpdateAccountInput = {
      */
     active?: boolean | null;
     /**
-     * Email
+     * Username
      */
-    email?: string | null;
+    username?: string | null;
 };
 
 export type User = {
@@ -736,10 +652,6 @@ export type User = {
      * The display name for the user.
      */
     display: string;
-    /**
-     * The email address.
-     */
-    email?: string;
     /**
      * Whether or not the account has a password set.
      */
@@ -1519,7 +1431,7 @@ export type ClubConsoleBackendAccountsApiPasswordRecoveryResponses = {
     /**
      * OK
      */
-    200: LinkResponse;
+    200: TemporaryPasswordResponse;
 };
 
 export type ClubConsoleBackendAccountsApiPasswordRecoveryResponse = ClubConsoleBackendAccountsApiPasswordRecoveryResponses[keyof ClubConsoleBackendAccountsApiPasswordRecoveryResponses];
@@ -1768,51 +1680,6 @@ export type ClubConsoleBackendAccountsApiDeleteGroupResponses = {
 
 export type ClubConsoleBackendAccountsApiDeleteGroupResponse = ClubConsoleBackendAccountsApiDeleteGroupResponses[keyof ClubConsoleBackendAccountsApiDeleteGroupResponses];
 
-export type ClubConsoleBackendAccountsApiExchangeData = {
-    body: TokenInput;
-    path?: never;
-    query?: never;
-    url: '/api/auth/exchange';
-};
-
-export type ClubConsoleBackendAccountsApiExchangeErrors = {
-    /**
-     * Unauthorized
-     */
-    401: ApplicationError;
-    /**
-     * Forbidden
-     */
-    403: ApplicationError;
-    /**
-     * Not Found
-     */
-    404: ApplicationError;
-    /**
-     * Conflict
-     */
-    409: ApplicationError;
-    /**
-     * Unprocessable Content
-     */
-    422: ApplicationError;
-    /**
-     * Too Many Requests
-     */
-    429: ApplicationError;
-};
-
-export type ClubConsoleBackendAccountsApiExchangeError = ClubConsoleBackendAccountsApiExchangeErrors[keyof ClubConsoleBackendAccountsApiExchangeErrors];
-
-export type ClubConsoleBackendAccountsApiExchangeResponses = {
-    /**
-     * OK
-     */
-    200: SessionResponse;
-};
-
-export type ClubConsoleBackendAccountsApiExchangeResponse = ClubConsoleBackendAccountsApiExchangeResponses[keyof ClubConsoleBackendAccountsApiExchangeResponses];
-
 export type ClubConsoleBackendAccountsApiSessionData = {
     body?: never;
     path?: never;
@@ -1857,141 +1724,6 @@ export type ClubConsoleBackendAccountsApiSessionResponses = {
 };
 
 export type ClubConsoleBackendAccountsApiSessionResponse = ClubConsoleBackendAccountsApiSessionResponses[keyof ClubConsoleBackendAccountsApiSessionResponses];
-
-export type ClubConsoleBackendAccountsApiFinishData = {
-    body: FinishInput;
-    path?: never;
-    query?: never;
-    url: '/api/auth/setup/finish';
-};
-
-export type ClubConsoleBackendAccountsApiFinishErrors = {
-    /**
-     * Unauthorized
-     */
-    401: ApplicationError;
-    /**
-     * Forbidden
-     */
-    403: ApplicationError;
-    /**
-     * Not Found
-     */
-    404: ApplicationError;
-    /**
-     * Conflict
-     */
-    409: ApplicationError;
-    /**
-     * Unprocessable Content
-     */
-    422: ApplicationError;
-    /**
-     * Too Many Requests
-     */
-    429: ApplicationError;
-};
-
-export type ClubConsoleBackendAccountsApiFinishError = ClubConsoleBackendAccountsApiFinishErrors[keyof ClubConsoleBackendAccountsApiFinishErrors];
-
-export type ClubConsoleBackendAccountsApiFinishResponses = {
-    /**
-     * OK
-     */
-    200: SessionResponse;
-};
-
-export type ClubConsoleBackendAccountsApiFinishResponse = ClubConsoleBackendAccountsApiFinishResponses[keyof ClubConsoleBackendAccountsApiFinishResponses];
-
-export type ClubConsoleBackendAccountsApiSetupPasswordData = {
-    body: PasswordInput;
-    path?: never;
-    query?: never;
-    url: '/api/auth/setup/password';
-};
-
-export type ClubConsoleBackendAccountsApiSetupPasswordErrors = {
-    /**
-     * Unauthorized
-     */
-    401: ApplicationError;
-    /**
-     * Forbidden
-     */
-    403: ApplicationError;
-    /**
-     * Not Found
-     */
-    404: ApplicationError;
-    /**
-     * Conflict
-     */
-    409: ApplicationError;
-    /**
-     * Unprocessable Content
-     */
-    422: ApplicationError;
-    /**
-     * Too Many Requests
-     */
-    429: ApplicationError;
-};
-
-export type ClubConsoleBackendAccountsApiSetupPasswordError = ClubConsoleBackendAccountsApiSetupPasswordErrors[keyof ClubConsoleBackendAccountsApiSetupPasswordErrors];
-
-export type ClubConsoleBackendAccountsApiSetupPasswordResponses = {
-    /**
-     * OK
-     */
-    200: SessionResponse;
-};
-
-export type ClubConsoleBackendAccountsApiSetupPasswordResponse = ClubConsoleBackendAccountsApiSetupPasswordResponses[keyof ClubConsoleBackendAccountsApiSetupPasswordResponses];
-
-export type ClubConsoleBackendAccountsApiSetupTotpData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/auth/setup/totp';
-};
-
-export type ClubConsoleBackendAccountsApiSetupTotpErrors = {
-    /**
-     * Unauthorized
-     */
-    401: ApplicationError;
-    /**
-     * Forbidden
-     */
-    403: ApplicationError;
-    /**
-     * Not Found
-     */
-    404: ApplicationError;
-    /**
-     * Conflict
-     */
-    409: ApplicationError;
-    /**
-     * Unprocessable Content
-     */
-    422: ApplicationError;
-    /**
-     * Too Many Requests
-     */
-    429: ApplicationError;
-};
-
-export type ClubConsoleBackendAccountsApiSetupTotpError = ClubConsoleBackendAccountsApiSetupTotpErrors[keyof ClubConsoleBackendAccountsApiSetupTotpErrors];
-
-export type ClubConsoleBackendAccountsApiSetupTotpResponses = {
-    /**
-     * OK
-     */
-    200: TotpSetupResponse;
-};
-
-export type ClubConsoleBackendAccountsApiSetupTotpResponse = ClubConsoleBackendAccountsApiSetupTotpResponses[keyof ClubConsoleBackendAccountsApiSetupTotpResponses];
 
 export type CsrfBootstrapData = {
     body?: never;

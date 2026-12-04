@@ -18,8 +18,7 @@ export function errorText(error: unknown) {
       : error instanceof Error
         ? error.message
         : "request_failed";
-  if (["session_expired", "authentication_required", "invalid_setup_link"].includes(code))
-    return t("auth.expired");
+  if (["session_expired", "authentication_required"].includes(code)) return t("auth.expired");
   const key = `error.${code}`;
   return key in de ? de[key as TranslationKey] : t("error.request_failed");
 }
@@ -65,6 +64,7 @@ export function auditDescription(event: {
     return t(data.after === true ? "audit.enabled" : "audit.revoked");
   if (event.action === "account.updated") {
     const changes: string[] = [];
+    if (data.username_changed) changes.push(t("audit.usernameChanged"));
     if (data.email_changed) changes.push(t("audit.emailChanged"));
     if (before.state !== after.state && typeof after.state === "string")
       changes.push(

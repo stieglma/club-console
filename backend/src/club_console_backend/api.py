@@ -16,7 +16,16 @@ from .accounts.access import AccessDenied
 from .accounts.api import admin as administration_router
 from .accounts.api import router as authentication_router
 
-api = NinjaAPI(title="Club Console API", version="0.1.0", docs_url=None)
+
+def business_admission(request):
+    from .accounts.security import require_session
+
+    return require_session(request)
+
+
+api = NinjaAPI(
+    title="Club Console API", version="0.1.0", docs_url=None, auth=business_admission
+)
 api.add_router("/auth", authentication_router)
 api.add_router("/administration", administration_router)
 
@@ -62,7 +71,7 @@ class CsrfResponse(Schema):
     token: str
 
 
-@api.get("/csrf", response=CsrfResponse, operation_id="csrf_bootstrap")
+@api.get("/csrf", response=CsrfResponse, operation_id="csrf_bootstrap", auth=None)
 @decorate_view(never_cache)
 def csrf_bootstrap(request: HttpRequest) -> CsrfResponse:
     return CsrfResponse(token=get_token(request))

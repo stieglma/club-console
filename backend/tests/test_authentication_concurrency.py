@@ -1,4 +1,4 @@
-"""Authentication work must not hold the cross-account access mutation lock."""
+"""Password verification is per-account, never cross-account serialization."""
 
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -8,67 +8,88 @@ import pytest
 from django.db import close_old_connections
 from django.test import Client
 
-from club_console_backend.accounts.access import seed_defaults, update_account
-from club_console_backend.accounts.adapters import AuthenticationBackend
+from club_console_backend.accounts import access
+from club_console_backend.accounts.credentials import issue_password_recovery
 from club_console_backend.accounts.models import AccessLock, User
 
 
 @pytest.mark.django_db(transaction=True)
-def test_slow_password_verification_does_not_block_other_accounts(
-    settings, monkeypatch
+@pytest.mark.parametrize("mutation", ["password", "disable", "authenticator"])
+def test_inflight_authentication_and_revocation_are_serialized_per_account(
+    settings, monkeypatch, mutation
 ):
+    from club_console_backend.accounts.credentials import reset_authenticator
+
     settings.AUTH_TOTP_REQUIRED = False
     AccessLock.objects.get_or_create(pk=1)
-    seed_defaults()
+    access.seed_defaults()
     password = "public-testing-password-731!"
     slow = User.objects.create_user(
-        username="slow",
-        email="slow@example.org",
-        password=password,
-        state=User.State.ACTIVE,
-        password_change_required=False,
+        username="slow", password=password, password_change_required=False
     )
     other = User.objects.create_user(
         username="other",
-        email="other@example.org",
         password=password,
-        state=User.State.ACTIVE,
         password_change_required=False,
         is_technical_admin=True,
     )
-    verifying, release = Event(), Event()
-    original = AuthenticationBackend._check_password
+    verifying, release, invalidated = Event(), Event(), Event()
+    original = User.check_password
 
-    def pause_verification(self, candidate, supplied):
-        if candidate is not None and candidate.pk == slow.pk:
+    def pause_verification(candidate, supplied):
+        if candidate.pk == slow.pk:
             verifying.set()
             assert release.wait(timeout=10)
-        return original(self, candidate, supplied)
+        return original(candidate, supplied)
 
-    monkeypatch.setattr(AuthenticationBackend, "_check_password", pause_verification)
+    monkeypatch.setattr(User, "check_password", pause_verification)
 
-    def login(email):
+    def login(account, *, await_reset=False):
         close_old_connections()
         try:
             client = Client(enforce_csrf_checks=True)
             client.get("/api/csrf")
-            return client.post(
+            response = client.post(
                 "/_allauth/browser/v1/auth/login",
-                data=json.dumps({"email": email, "password": password}),
+                data=json.dumps({"username": account.username, "password": password}),
                 content_type="application/json",
                 HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value,
-            ).status_code
+            )
+            if await_reset:
+                assert invalidated.wait(timeout=10)
+                state = client.get("/api/auth/session")
+                # First request can report expiry, subsequent discovery is anonymous.
+                if state.status_code == 401:
+                    state = client.get("/api/auth/session")
+                return state.json()["authenticated"]
+            return response.status_code
         finally:
             close_old_connections()
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        pending = pool.submit(login, slow.email)
+    def reset():
+        close_old_connections()
+        try:
+            if mutation == "password":
+                issue_password_recovery(other, slow.pk)
+            elif mutation == "disable":
+                access.update_account(other, slow.pk, active=False)
+            else:
+                reset_authenticator(other, slow.pk)
+            invalidated.set()
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        pending = pool.submit(login, slow, await_reset=True)
         try:
             assert verifying.wait(timeout=5)
-            assert pool.submit(login, other.email).result(timeout=5) == 200
-            # The mutation also finishes while the unrelated password check is
-            # paused. Its revocation must still reject that in-flight login.
-            update_account(other, slow.pk, active=False)
+            assert pool.submit(login, other).result(timeout=5) == 200
+            # A different account's administrative mutation also finishes while
+            # expensive verification is paused, proving no global lock is held.
+            created, _ = access.create_account(other, "unrelated")
+            assert created.pk
+            reset_future = pool.submit(reset)
         finally:
             release.set()
-        assert pending.result(timeout=5) in {401, 403}
+        reset_future.result(timeout=10)
+        assert pending.result(timeout=10) is False

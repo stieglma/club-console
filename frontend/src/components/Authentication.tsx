@@ -17,10 +17,11 @@ export function Authentication({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<{ key: string; codes: string[] } | null>(null);
-  const recoveryKey = session?.step === "recovery_codes" ? (session.email ?? "") : null;
+  const recoveryKey = session?.authenticated ? (session.username ?? "") : null;
   const codes =
     recoveryKey !== null && recovery && recovery.key === recoveryKey ? recovery.codes : [];
   const initial = useRef<Promise<SessionResponse> | null>(null);
+  const recoveryGeneration = useRef(0);
   async function refresh() {
     setSession(await accountApi.session());
   }
@@ -37,33 +38,40 @@ export function Authentication({
     }
   }
   useEffect(() => {
-    if (!initial.current) {
-      const token =
-        window.location.pathname === "/setup"
-          ? new URLSearchParams(window.location.hash.slice(1)).get("token")
-          : null;
-      if (token) window.history.replaceState(null, "", "/setup");
-      initial.current = token ? accountApi.exchange(token) : accountApi.session();
-    }
+    initial.current ??= accountApi.session();
     void initial.current.then(setSession).catch((error: unknown) => setMessage(errorText(error)));
   }, []);
   useEffect(() => {
-    let active = true;
+    recoveryGeneration.current += 1;
     setRecovery(null);
-    if (recoveryKey !== null) {
-      void accountApi
-        .codes()
-        .then((result) => {
-          if (active) setRecovery({ key: recoveryKey, codes: result.data.unused_codes });
-        })
-        .catch((error: unknown) => {
-          if (active) setMessage(errorText(error));
-        });
-    }
-    return () => {
-      active = false;
-    };
   }, [recoveryKey]);
+  useEffect(() => {
+    if (!session) return;
+    const path = window.location.pathname;
+    const state = window.history.state as { returnTo?: string } | null;
+    const intended = state?.returnTo;
+    const returnTo =
+      intended?.startsWith("/") && !intended.startsWith("//")
+        ? intended
+        : path === "/login"
+          ? "/"
+          : path;
+    const target = session.admitted
+      ? codes.length
+        ? "/security"
+        : returnTo
+      : session.authenticated
+        ? "/security"
+        : "/login";
+    if (path !== target) {
+      window.history.replaceState(
+        session.admitted && !codes.length ? null : { returnTo },
+        "",
+        target,
+      );
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+  }, [session, codes.length]);
   // Recheck policy after tab switches; no credentials or bearer tokens are persisted.
   useEffect(() => {
     const restore = () => {
@@ -77,7 +85,7 @@ export function Authentication({
       window.removeEventListener("session-invalidated", restore);
     };
   }, []);
-  if (session?.admitted) return children(session, refresh);
+  if (session?.admitted && !codes.length) return children(session, refresh);
   const step = session?.step ?? "loading";
   const challenge = step === "challenge" || step === "challenge_login";
   return (
@@ -115,17 +123,17 @@ export function Authentication({
           {step === "loading" && message && (
             <button onClick={() => void perform(refresh)}>{t("auth.retry")}</button>
           )}
-          {step === "enroll_totp" && (
+          {step === "enroll_totp" && session && (
             <TotpEnrollment
-              onEnrolled={refresh}
-              onSkip={
-                session?.totp_required === false
-                  ? async () => {
-                      await accountApi.finish();
-                      await refresh();
-                    }
-                  : undefined
-              }
+              session={session}
+              onEnrolled={async () => {
+                const generation = recoveryGeneration.current;
+                const result = await accountApi.codes();
+                if (generation !== recoveryGeneration.current) return;
+                if (recoveryKey !== null)
+                  setRecovery({ key: recoveryKey, codes: result.data.unused_codes });
+                await refresh();
+              }}
             />
           )}
           {(step === "login" || step === "password" || challenge) && (
@@ -147,7 +155,10 @@ export function Authentication({
                   step === "login"
                     ? accountApi.login(String(data.get("identifier")), password)
                     : step === "password"
-                      ? accountApi.setupPassword(password)
+                      ? accountApi.changePassword(
+                          String(data.get("currentPassword") ?? ""),
+                          password,
+                        )
                       : accountApi.challenge(code, step === "challenge_login"),
                 );
               }}
@@ -158,10 +169,23 @@ export function Authentication({
                   <input
                     name="identifier"
                     autoComplete="username"
-                    inputMode="email"
+                    pattern="[A-Za-z0-9_.-]+"
+                    maxLength={150}
                     autoCapitalize="none"
                     spellCheck={false}
                     required
+                  />
+                </label>
+              )}
+              {step === "password" && (
+                <label>
+                  {t("auth.currentPassword")}
+                  <input
+                    name="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    maxLength={1024}
                   />
                 </label>
               )}
@@ -201,7 +225,7 @@ export function Authentication({
               </button>
             </form>
           )}
-          {step === "recovery_codes" && (
+          {codes.length > 0 && (
             <>
               <h2>{t("auth.codes")}</h2>
               <p>{t("auth.saveCodes")}</p>
@@ -212,25 +236,12 @@ export function Authentication({
                   </li>
                 ))}
               </ul>
-              <button
-                className="auth-primary"
-                disabled={busy || !codes.length}
-                onClick={() => void perform(accountApi.finish)}
-              >
+              <button className="auth-primary" disabled={busy} onClick={() => setRecovery(null)}>
                 {t("auth.saved")}
               </button>
             </>
           )}
-          {step === "finish" && (
-            <button
-              className="auth-primary"
-              disabled={busy}
-              onClick={() => void perform(accountApi.finish)}
-            >
-              {t("auth.finish")}
-            </button>
-          )}
-          {session?.authenticated && (
+          {(session?.authenticated || challenge) && (
             <button
               className="auth-secondary"
               disabled={busy}
@@ -257,6 +268,9 @@ export function PersonalSecurity({
     useState<Awaited<ReturnType<typeof accountApi.setupTotp>>>();
   const [codes, setCodes] = useState<string[]>([]);
   const { run, busy, message, setMessage, confirmation } = useSensitiveAction(session);
+  useEffect(() => {
+    if (!session.totp_enrolled) setCodes([]);
+  }, [session.username, session.totp_enrolled]);
   return (
     <section className="security-card personal-security">
       {message && <p role="status">{message}</p>}
@@ -339,8 +353,15 @@ export function PersonalSecurity({
         {!session.totp_enrolled ? (
           enrolling ? (
             <TotpEnrollment
+              session={session}
               initialSetup={enrollmentSetup}
-              onEnrolled={refresh}
+              onEnrolled={async () => {
+                const result = await accountApi.codes();
+                setCodes(result.data.unused_codes);
+                setEnrolling(false);
+                setEnrollmentSetup(undefined);
+                await refresh();
+              }}
               onCancel={() => {
                 setEnrolling(false);
                 setEnrollmentSetup(undefined);
@@ -355,6 +376,7 @@ export function PersonalSecurity({
                   void run(
                     () => accountApi.setupTotp(),
                     (result) => {
+                      setCodes([]);
                       setEnrollmentSetup(result);
                       setEnrolling(true);
                     },

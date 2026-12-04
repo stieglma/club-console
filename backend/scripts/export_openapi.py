@@ -41,6 +41,25 @@ def openapi31(value):
 
 
 headless = openapi31(get_schema())
+# Specialize the maintained union to the configured username-only browser
+# surface. Do not advertise disabled email/phone/social login in the SDK.
+components = headless["components"]["schemas"]
+login_identity = components["Login"]["allOf"][1]
+login_identity["anyOf"] = [
+    choice
+    for choice in login_identity["anyOf"]
+    if choice.get("required") == ["username"]
+]
+components["User"]["properties"].pop("email", None)
+components["AuthenticationMethod"]["oneOf"] = [
+    choice
+    for choice in components["AuthenticationMethod"]["oneOf"]
+    if choice["properties"]["method"].get("enum") in (["password"], ["mfa"])
+]
+for choice in components["AuthenticationMethod"]["oneOf"]:
+    choice["properties"].pop("email", None)
+    if "username" in choice["properties"]:
+        choice["title"] = "Authenticated by username login"
 for path, definition in headless["paths"].items():
     route = path.split("/v1/", 1)[-1]
     if route not in ALLOWED:

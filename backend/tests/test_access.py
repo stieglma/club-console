@@ -51,7 +51,7 @@ def defaults():
 
 
 def account(email, *, technical=False, pending=False):
-    user = User(email=email, username=email, is_technical_admin=technical)
+    user = User(username=email.split("@")[0], is_technical_admin=technical)
     user.set_password("not-a-real-user-password")
     if not pending:
         user.state = User.State.ACTIVE
@@ -158,10 +158,11 @@ def test_ordinary_user_administrator_obeys_permission_ceiling(technical, default
     )
     actor = account("limited@example.org")
     actor.groups.add(group)
-    target = create_account(actor, "NEW@example.org")
-    assert target.email == "new@example.org"
-    assert target.state == User.State.PENDING
-    assert not target.has_usable_password()
+    target, temporary = create_account(actor, "NEW")
+    assert target.username == "NEW"
+    assert target.state == User.State.ACTIVE
+    assert target.check_password(temporary)
+    assert target.password_change_required
     change_memberships(actor, target.pk, [group.pk])
     assert_denied(
         "delegation_ceiling",
@@ -198,7 +199,7 @@ def test_board_cannot_take_over_more_privileged_accounts(board, technical, defau
             update_account,
             board,
             target.pk,
-            email="takeover@example.org",
+            username="takeover",
         )
         assert_denied(
             "protected_account", update_account, board, target.pk, active=False
@@ -254,8 +255,8 @@ def test_revoked_actor_cannot_mutate_with_previously_checked_credentials(technic
 
     stale = User.objects.get(pk=technical.pk)
     revoke_sessions(technical)
-    assert_denied("session_expired", create_account, stale, "denied@example.org")
-    assert not User.objects.filter(email="denied@example.org").exists()
+    assert_denied("session_expired", create_account, stale, "denied")
+    assert not User.objects.filter(username="denied").exists()
 
 
 def test_deleted_actor_and_target_keep_historical_uuid_snapshots(technical):
@@ -299,12 +300,13 @@ def test_setup_and_state_apply_to_technical_administrators(technical):
     assert permissions(technical) == ALL_PERMISSIONS
 
 
-def test_email_uniqueness_and_admin_flags_are_database_constraints(defaults):
+def test_username_uniqueness_and_admin_flags_are_database_constraints(defaults):
     account("mixed@example.org")
     with pytest.raises(IntegrityError), transaction.atomic():
         account("MIXED@example.org")
+    User.objects.create(username="no-email")
     with pytest.raises(IntegrityError), transaction.atomic():
-        User.objects.create(username="no-email")
+        User.objects.create(username="email@example.org")
     with pytest.raises(IntegrityError), transaction.atomic():
         User.objects.create(username="staff", email="staff@example.org", is_staff=True)
     with pytest.raises(IntegrityError), transaction.atomic():
@@ -313,16 +315,13 @@ def test_email_uniqueness_and_admin_flags_are_database_constraints(defaults):
         )
 
 
-def test_email_change_is_not_mailbox_verification_and_revokes_sessions(technical):
-    from allauth.account.models import EmailAddress
-
+def test_username_change_does_not_change_immutable_identity(technical):
     target = account("before@example.org")
-    previous_version = target.security_version
-    update_account(technical, target.pk, email="AFTER@example.org")
+    identity = target.identity
+    update_account(technical, target.pk, username="AFTER")
     target.refresh_from_db()
-    assert target.email == "after@example.org"
-    assert target.security_version > previous_version
-    assert not EmailAddress.objects.get(user=target).verified
+    assert target.username == "AFTER"
+    assert target.identity == identity
 
 
 def test_invalid_group_changes_are_atomic_and_unknown_roles_fail(technical, defaults):
@@ -344,7 +343,7 @@ def test_invalid_group_changes_are_atomic_and_unknown_roles_fail(technical, defa
 
 
 def test_audit_records_only_safe_metadata(technical, defaults):
-    target = create_account(technical, "target@example.org")
+    target, temporary = create_account(technical, "target")
     change_memberships(technical, target.pk, [defaults["member"].pk])
     update_account(technical, target.pk, active=False)
     events = list(SecurityAudit.objects.values("action", "details"))
@@ -352,7 +351,7 @@ def test_audit_records_only_safe_metadata(technical, defaults):
     assert "account.created" in serialized
     assert "account.memberships_changed" in serialized
     assert "not-a-real-user-password" not in serialized
-    assert "target@example.org" not in serialized
+    assert temporary not in serialized
 
 
 @pytest.mark.django_db(transaction=True)

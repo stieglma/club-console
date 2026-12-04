@@ -17,33 +17,55 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("same-origin session restoration validates the generated response", async () => {
+test.each([false, true])(
+  "same-origin discovery uses supported allauth challenge state (%s)",
+  async (pending) => {
+    const fetcher = transport(200, {
+      authenticated: false,
+      admitted: false,
+      step: "login",
+      username: "",
+      technical_admin: false,
+      permissions: [],
+    });
+    const headers = { "Content-Type": "application/json" };
+    fetcher.mockResolvedValueOnce(
+      new Response(JSON.stringify({ token: "csrf-fixture" }), { status: 200, headers }),
+    );
+    fetcher.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: 401,
+          meta: { is_authenticated: false },
+          data: {
+            flows: pending ? [{ id: "mfa_authenticate", is_pending: true }] : [{ id: "login" }],
+          },
+        }),
+        { status: 401, headers },
+      ),
+    );
+    const restored = await accountApi.session();
+    expect(restored.authenticated).toBe(false);
+    expect(restored.step).toBe(pending ? "challenge_login" : "login");
+    expect(fetcher.mock.calls[1]![0].credentials).toBe("same-origin");
+    expect(fetcher.mock.calls[3]![0].url).toContain("/_allauth/browser/v1/auth/session");
+  },
+);
+test("username login sends credentials only in the CSRF-protected body", async () => {
   const fetcher = transport(200, {
-    authenticated: false,
-    admitted: false,
-    step: "login",
-    email: "",
-    technical_admin: false,
-    permissions: [],
+    status: 200,
+    meta: { is_authenticated: true },
+    data: {
+      user: { display: "Some.User", username: "Some.User", has_usable_password: true },
+      methods: [],
+    },
   });
-  expect((await accountApi.session()).authenticated).toBe(false);
-  expect(fetcher.mock.calls[1]![0].credentials).toBe("same-origin");
-});
-test("setup exchange sends its token only in a CSRF-protected POST body", async () => {
-  const fetcher = transport(200, {
-    authenticated: true,
-    admitted: false,
-    step: "password",
-    email: "",
-    technical_admin: false,
-    permissions: [],
-  });
-  await accountApi.exchange("synthetic-one-time-token");
+  await accountApi.login("Some.User", "synthetic-password");
   const request = fetcher.mock.calls[1]![0] as Request;
   expect(request.method).toBe("POST");
-  expect(request.url).not.toContain("synthetic-one-time-token");
+  expect(request.url).not.toContain("synthetic-password");
   expect(request.headers.get("X-CSRFToken")).toBe("csrf-fixture");
-  expect(await request.json()).toEqual({ token: "synthetic-one-time-token" });
+  expect(await request.json()).toEqual({ username: "Some.User", password: "synthetic-password" });
 });
 test("allauth's pending-factor 401 is a contract-validated flow, not a transport failure", async () => {
   transport(401, {
@@ -51,7 +73,16 @@ test("allauth's pending-factor 401 is a contract-validated flow, not a transport
     data: { flows: [{ id: "mfa_authenticate", is_pending: true }] },
     meta: { is_authenticated: false },
   });
-  expect((await accountApi.login("person@example.org", "fixture-password")).status).toBe(401);
+  expect((await accountApi.login("person", "fixture-password")).status).toBe(401);
+});
+test("revocation during an otherwise accepted allauth 401 remains a structured expiry", async () => {
+  const dispatch = vi.spyOn(window, "dispatchEvent");
+  transport(401, { code: "session_expired" });
+  await expect(accountApi.login("person", "synthetic-password")).rejects.toMatchObject({
+    kind: "http",
+    code: "session_expired",
+  });
+  expect(dispatch).toHaveBeenCalledOnce();
 });
 test("the upstream TOTP 404 enrollment contract is validated", async () => {
   transport(404, {
@@ -84,13 +115,11 @@ test.each([
     "bootstrap admin login",
     () => accountApi.login("ADMIN", "fixture"),
     "POST",
-    { username: "admin", password: "fixture" },
+    { username: "ADMIN", password: "fixture" },
   ],
   ["pending challenge", () => accountApi.challenge("123456", true), "POST", { code: "123456" }],
   ["fresh challenge", () => accountApi.challenge("654321", false), "POST", { code: "654321" }],
   ["logout", () => accountApi.logout(), "DELETE", undefined],
-  ["password setup", () => accountApi.setupPassword("fixture"), "POST", { password: "fixture" }],
-  ["finish setup", () => accountApi.finish(), "POST", { recovery_codes_saved: true }],
   ["TOTP setup", () => accountApi.setupTotp(), "GET", undefined],
   ["TOTP enrollment", () => accountApi.enroll("123456"), "POST", { code: "123456" }],
   ["recovery codes", () => accountApi.codes(), "GET", undefined],
@@ -104,12 +133,7 @@ test.each([
   ],
   ["accounts", () => accountApi.accounts(), "GET", undefined],
   ["account page", () => accountApi.accounts(25), "GET", undefined],
-  [
-    "create account",
-    () => accountApi.create("person@example.org"),
-    "POST",
-    { email: "person@example.org" },
-  ],
+  ["create account", () => accountApi.create("person"), "POST", { username: "person" }],
   ["update account", () => accountApi.update(7, { active: false }), "PATCH", { active: false }],
   ["delete account", () => accountApi.deleteAccount(7), "DELETE", undefined],
   ["memberships", () => accountApi.memberships(7, [1, 2]), "PUT", { groups: [1, 2] }],

@@ -1,232 +1,236 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { Authentication, PersonalSecurity } from "@/components/Authentication";
 import { accountApi } from "@/api/accounts";
 
+vi.mock("qrcode", () => ({
+  default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,fixture") },
+}));
 const session = (step: string, admitted = false) => ({
   authenticated: step !== "login" && step !== "challenge_login",
   admitted,
   step,
-  email: "person@example.org",
+  username: "person",
   technical_admin: false,
   permissions: [],
   totp_required: true,
   totp_enrolled: false,
 });
+const authenticated = {
+  status: 200 as const,
+  meta: { is_authenticated: true },
+  data: {
+    user: { display: "Fixture", username: "fixture", has_usable_password: true },
+    methods: [],
+  },
+};
+const setup = { secret: "SYNTHETICSECRET", totp_url: "otpauth://totp/fixture" };
 async function show() {
   await act(async () => {
     render(<Authentication>{() => <h1>Protected content</h1>}</Authentication>);
   });
 }
-beforeEach(() => {
-  window.history.replaceState(null, "", "/");
-});
+function change(label: string | RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+async function submit() {
+  await act(async () => {
+    fireEvent.submit(screen.getByRole("button", { name: "Weiter" }).closest("form")!);
+  });
+}
+beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => vi.restoreAllMocks());
 
-test("anonymous navigation shows login without mounting protected content", async () => {
+test("anonymous navigation goes to login without mounting protected content", async () => {
+  window.history.replaceState(null, "", "/users");
   vi.spyOn(accountApi, "session").mockResolvedValue(session("login"));
   await show();
   expect(screen.getByRole("heading", { name: "Anmelden" })).toBeVisible();
+  expect(window.location.pathname).toBe("/login");
+  expect(window.history.state.returnTo).toBe("/users");
   expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   expect(screen.queryByText(/registrieren|Passwort vergessen/i)).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Benutzername")).toHaveAttribute("pattern", "[A-Za-z0-9_.-]+");
 });
-test("a setup link is exchanged once and removed from the URL before showing the password form", async () => {
-  window.history.replaceState(null, "", "/setup#token=synthetic-fixture-token");
-  const exchange = vi.spyOn(accountApi, "exchange").mockResolvedValue(session("password"));
+
+test("username login preserves intended destination", async () => {
+  window.history.replaceState(null, "", "/users");
+  vi.spyOn(accountApi, "session")
+    .mockResolvedValueOnce(session("login"))
+    .mockResolvedValue(session("ready", true));
+  const login = vi.spyOn(accountApi, "login").mockResolvedValue(authenticated);
   await show();
-  expect(exchange).toHaveBeenCalledExactlyOnceWith("synthetic-fixture-token");
-  expect(window.location.hash).toBe("");
-  expect(screen.getByLabelText(/^Neues Passwort \(/)).toBeVisible();
-  expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
+  change("Benutzername", "Some.User");
+  change("Passwort", "synthetic-password");
+  await submit();
+  expect(login).toHaveBeenCalledWith("Some.User", "synthetic-password");
+  expect(window.location.pathname).toBe("/users");
+  expect(screen.getByText("Protected content")).toBeVisible();
 });
-test("first-password submission resumes TOTP setup without granting admission", async () => {
+
+test("temporary-password change uses ordinary allauth current/new password fields", async () => {
   vi.spyOn(accountApi, "session")
     .mockResolvedValueOnce(session("password"))
     .mockResolvedValue(session("enroll_totp"));
-  const password = vi.spyOn(accountApi, "setupPassword").mockResolvedValue(session("enroll_totp"));
-  vi.spyOn(accountApi, "setupTotp").mockResolvedValue({
-    secret: "SYNTHETICSECRET",
-    qr_code: "data:image/svg+xml;base64,PHN2Zy8+",
-  });
+  const password = vi.spyOn(accountApi, "changePassword").mockResolvedValue(authenticated);
+  vi.spyOn(accountApi, "setupTotp").mockResolvedValue(setup);
   await show();
-  fireEvent.change(screen.getByLabelText(/^Neues Passwort \(/), {
-    target: { value: "synthetic-password-731" },
-  });
-  fireEvent.change(screen.getByLabelText("Neues Passwort wiederholen"), {
-    target: { value: "synthetic-password-731" },
-  });
-  await act(async () =>
-    fireEvent.submit(screen.getByRole("button", { name: "Weiter" }).closest("form")!),
-  );
-  expect(password).toHaveBeenCalledWith("synthetic-password-731");
-  expect(screen.getByRole("img", { name: /QR-Code/ })).toHaveAttribute(
+  expect(window.location.pathname).toBe("/security");
+  change("Aktuelles Passwort", "synthetic-temporary-password");
+  change(/^Neues Passwort \(/, "synthetic-new-password");
+  change("Neues Passwort wiederholen", "synthetic-new-password");
+  await submit();
+  expect(password).toHaveBeenCalledWith("synthetic-temporary-password", "synthetic-new-password");
+  expect(await screen.findByRole("img", { name: /QR-Code/ })).toHaveAttribute(
     "src",
-    "data:image/svg+xml;base64,PHN2Zy8+",
+    "data:image/png;base64,fixture",
   );
-  expect(screen.getByText("SYNTHETICSECRET")).not.toBeVisible();
-  expect(screen.queryByRole("button", { name: "Jetzt überspringen" })).not.toBeInTheDocument();
+  expect(screen.getByText(setup.secret)).not.toBeVisible();
   fireEvent.click(screen.getByText("QR-Code lässt sich nicht scannen?"));
-  expect(screen.getByText("SYNTHETICSECRET")).toBeVisible();
+  expect(screen.getByText(setup.secret)).toBeVisible();
   expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
 });
-test("an interrupted factor challenge restores the pending allauth flow", async () => {
+
+test("password confirmation is validated without sending credentials", async () => {
+  vi.spyOn(accountApi, "session").mockResolvedValue(session("password"));
+  const password = vi.spyOn(accountApi, "changePassword");
+  await show();
+  change(/^Neues Passwort \(/, "synthetic-new-password");
+  change("Neues Passwort wiederholen", "different-new-password");
+  await submit();
+  expect(password).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("stimmen nicht überein");
+});
+
+test("ordinary pending MFA challenge is restored before access", async () => {
   vi.spyOn(accountApi, "session")
     .mockResolvedValueOnce(session("challenge_login"))
     .mockResolvedValue(session("ready", true));
-  const challenge = vi
-    .spyOn(accountApi, "challenge")
-    .mockResolvedValue({ status: 401, data: { flows: [] }, meta: { is_authenticated: false } });
+  const challenge = vi.spyOn(accountApi, "challenge").mockResolvedValue(authenticated);
   await show();
-  fireEvent.change(screen.getByLabelText("Authenticator- oder Wiederherstellungscode"), {
-    target: { value: "123456" },
-  });
-  await act(async () =>
-    fireEvent.submit(screen.getByRole("button", { name: "Weiter" }).closest("form")!),
-  );
+  change("Authenticator- oder Wiederherstellungscode", "123456");
+  await submit();
   expect(challenge).toHaveBeenCalledWith("123456", true);
   expect(screen.getByText("Protected content")).toBeVisible();
 });
-test("optional setup offers an explicit skip without activating an authenticator", async () => {
-  vi.spyOn(accountApi, "session")
-    .mockResolvedValueOnce({ ...session("enroll_totp"), totp_required: false })
-    .mockResolvedValue({ ...session("ready", true), totp_required: false });
-  vi.spyOn(accountApi, "setupTotp").mockResolvedValue({
-    secret: "SYNTHETICSECRET",
-    qr_code: "data:image/svg+xml;base64,PHN2Zy8+",
+
+test("optional unenrolled users are admitted without a custom skip request", async () => {
+  vi.spyOn(accountApi, "session").mockResolvedValue({
+    ...session("ready", true),
+    totp_required: false,
   });
-  const finish = vi.spyOn(accountApi, "finish").mockResolvedValue(session("ready", true));
-  const enroll = vi.spyOn(accountApi, "enroll");
+  const setupTotp = vi.spyOn(accountApi, "setupTotp");
   await show();
-  await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "Jetzt überspringen" })),
-  );
-  expect(finish).toHaveBeenCalledOnce();
-  expect(enroll).not.toHaveBeenCalled();
+  expect(screen.getByText("Protected content")).toBeVisible();
+  expect(setupTotp).not.toHaveBeenCalled();
+});
+
+test("required enrollment displays codes as local UX, not a backend activation", async () => {
+  vi.spyOn(accountApi, "session")
+    .mockResolvedValueOnce(session("enroll_totp"))
+    .mockResolvedValue(session("ready", true));
+  vi.spyOn(accountApi, "setupTotp").mockResolvedValue(setup);
+  vi.spyOn(accountApi, "enroll").mockResolvedValue({
+    status: 200,
+    data: { type: "totp", created_at: 1, last_used_at: null },
+  });
+  vi.spyOn(accountApi, "codes").mockResolvedValue({
+    status: 200,
+    data: {
+      unused_codes: ["SYNTHETIC-CODE"],
+      total_code_count: 1,
+      unused_code_count: 1,
+      created_at: 1,
+      last_used_at: null,
+      type: "recovery_codes",
+    },
+  });
+  await show();
+  await screen.findByRole("img");
+  change("Sechsstelliger Authenticator-Code", "123456");
+  await act(async () => {
+    fireEvent.submit(
+      screen.getByRole("button", { name: "Authenticator aktivieren" }).closest("form")!,
+    );
+  });
+  expect(await screen.findByText("SYNTHETIC-CODE")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /sicher gespeichert/ }));
   expect(screen.getByText("Protected content")).toBeVisible();
 });
-test("account security offers enrollment later with a QR code and cancellation", async () => {
-  vi.spyOn(accountApi, "setupTotp").mockResolvedValue({
-    secret: "SYNTHETICSECRET",
-    qr_code: "data:image/svg+xml;base64,PHN2Zy8+",
+
+test("late recovery-code response is ignored after session invalidation", async () => {
+  const state = vi.spyOn(accountApi, "session").mockResolvedValue(session("enroll_totp"));
+  vi.spyOn(accountApi, "setupTotp").mockResolvedValue(setup);
+  vi.spyOn(accountApi, "enroll").mockResolvedValue({
+    status: 200,
+    data: { type: "totp", created_at: 1, last_used_at: null },
   });
+  let resolve!: (value: Awaited<ReturnType<typeof accountApi.codes>>) => void;
+  vi.spyOn(accountApi, "codes").mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  await show();
+  await screen.findByRole("img");
+  change("Sechsstelliger Authenticator-Code", "123456");
+  fireEvent.submit(
+    screen.getByRole("button", { name: "Authenticator aktivieren" }).closest("form")!,
+  );
+  await waitFor(() => expect(accountApi.codes).toHaveBeenCalled());
+  state.mockResolvedValue(session("login"));
+  await act(async () => {
+    window.dispatchEvent(new Event("session-invalidated"));
+  });
+  await act(async () => {
+    resolve({
+      status: 200,
+      data: {
+        unused_codes: ["OLD-ACCOUNT-CODE"],
+        total_code_count: 1,
+        unused_code_count: 1,
+        created_at: 1,
+        last_used_at: null,
+        type: "recovery_codes",
+      },
+    });
+  });
+  expect(screen.queryByText("OLD-ACCOUNT-CODE")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Anmelden" })).toBeVisible();
+});
+
+test("personal security offers optional enrollment and cancellation", async () => {
+  vi.spyOn(accountApi, "setupTotp").mockResolvedValue(setup);
   render(
     <PersonalSecurity
       session={{ ...session("ready", true), totp_required: false }}
       refresh={vi.fn()}
     />,
   );
-  expect(
-    screen.queryByLabelText("Authenticator- oder Wiederherstellungscode"),
-  ).not.toBeInTheDocument();
-  await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "Authenticator einrichten" })),
-  );
-  expect(screen.getByRole("img", { name: /QR-Code/ })).toBeVisible();
-  expect(screen.getAllByRole("heading", { name: "Authenticator einrichten" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Authenticator einrichten" }));
+  expect(await screen.findByRole("img", { name: /QR-Code/ })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("heading", { name: "Authenticator einrichten" })).toHaveLength(1);
 });
-test("login uses the shared club brand and only labels the identifier as email", async () => {
-  vi.spyOn(accountApi, "session").mockResolvedValue(session("login"));
-  await show();
-  expect(screen.getByLabelText("E-Mail-Adresse")).toBeVisible();
-  expect(screen.queryByText(/oder admin/)).not.toBeInTheDocument();
-  expect(screen.getByText("club console")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Weiter" })).toHaveClass("auth-primary");
-});
-test("password confirmation is validated locally without making authentication requests", () => {
-  const reauthenticate = vi.spyOn(accountApi, "reauthenticate");
-  const change = vi.spyOn(accountApi, "changePassword");
-  render(
-    <PersonalSecurity
-      session={{ ...session("ready", true), totp_required: false }}
-      refresh={vi.fn()}
-    />,
-  );
-  expect(screen.queryByRole("heading", { name: "Sicherheitsbestätigung" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Aktuelles Passwort"), {
-    target: { value: "public-current-password" },
-  });
-  fireEvent.change(screen.getByLabelText(/^Neues Passwort \(/), {
-    target: { value: "public-new-password" },
-  });
-  fireEvent.change(screen.getByLabelText("Neues Passwort wiederholen"), {
-    target: { value: "typing-mistake" },
-  });
-  fireEvent.submit(screen.getByRole("button", { name: "Passwort ändern" }).closest("form")!);
-  expect(screen.getByRole("status")).toHaveTextContent("Passwörter stimmen nicht überein");
-  expect(reauthenticate).not.toHaveBeenCalled();
-  expect(change).not.toHaveBeenCalled();
-});
-test("password changes never send a null second-factor code for unenrolled accounts", async () => {
-  const success = {
-    status: 200 as const,
-    data: {
-      methods: [],
-      user: { display: "Fixture", username: "fixture", has_usable_password: true },
-    },
-    meta: { is_authenticated: true },
-  };
-  const reauthenticate = vi.spyOn(accountApi, "reauthenticate").mockResolvedValue(success);
-  const change = vi.spyOn(accountApi, "changePassword").mockResolvedValue(success);
+
+test("personal password change never sends a null MFA code for unenrolled users", async () => {
+  const refresh = vi.fn();
+  const reauthenticate = vi.spyOn(accountApi, "reauthenticate").mockResolvedValue(authenticated);
+  const password = vi.spyOn(accountApi, "changePassword").mockResolvedValue(authenticated);
   const challenge = vi.spyOn(accountApi, "challenge");
   render(
     <PersonalSecurity
       session={{ ...session("ready", true), totp_required: false }}
-      refresh={vi.fn()}
+      refresh={refresh}
     />,
   );
-  fireEvent.change(screen.getByLabelText("Aktuelles Passwort"), {
-    target: { value: "public-current-password" },
-  });
-  fireEvent.change(screen.getByLabelText(/^Neues Passwort \(/), {
-    target: { value: "public-new-password" },
-  });
-  fireEvent.change(screen.getByLabelText("Neues Passwort wiederholen"), {
-    target: { value: "public-new-password" },
-  });
-  await act(async () =>
-    fireEvent.submit(screen.getByRole("button", { name: "Passwort ändern" }).closest("form")!),
+  change("Aktuelles Passwort", "synthetic-current-password");
+  change(/^Neues Passwort \(/, "synthetic-new-password");
+  change("Neues Passwort wiederholen", "synthetic-new-password");
+  fireEvent.click(screen.getByRole("button", { name: "Passwort ändern" }));
+  await waitFor(() =>
+    expect(password).toHaveBeenCalledWith("synthetic-current-password", "synthetic-new-password"),
   );
-  expect(reauthenticate).toHaveBeenCalledWith("public-current-password");
-  expect(change).toHaveBeenCalledWith("public-current-password", "public-new-password");
+  expect(reauthenticate).toHaveBeenCalledWith("synthetic-current-password");
   expect(challenge).not.toHaveBeenCalled();
-  expect(screen.getByRole("status")).toHaveTextContent("Ihr Passwort wurde geändert");
-});
-test.each([false, true])(
-  "recovery codes cannot leak across setup flows (late response: %s)",
-  async (late) => {
-    const state = vi.spyOn(accountApi, "session").mockResolvedValue(session("recovery_codes"));
-    let resolveOld!: (value: { data: { unused_codes: string[] } }) => void;
-    const old = new Promise<{ data: { unused_codes: string[] } }>((resolve) => {
-      resolveOld = resolve;
-    });
-    vi.spyOn(accountApi, "codes")
-      .mockReturnValueOnce(old as ReturnType<typeof accountApi.codes>)
-      .mockRejectedValueOnce(new Error("request failed"));
-    await show();
-    if (!late) await act(async () => resolveOld({ data: { unused_codes: ["OLD-ACCOUNT-CODE"] } }));
-    state.mockResolvedValue(session("login"));
-    await act(async () => {
-      window.dispatchEvent(new Event("session-invalidated"));
-    });
-    state.mockResolvedValue(session("recovery_codes"));
-    await act(async () => {
-      window.dispatchEvent(new Event("session-invalidated"));
-    });
-    if (late) await act(async () => resolveOld({ data: { unused_codes: ["OLD-ACCOUNT-CODE"] } }));
-    expect(screen.queryByText("OLD-ACCOUNT-CODE")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /gespeichert/i })).toBeDisabled();
-  },
-);
-
-test("expired tokens produce a localized message without raw server errors", async () => {
-  window.history.replaceState(null, "", "/setup#token=expired-fixture-token");
-  vi.spyOn(accountApi, "exchange").mockRejectedValue(
-    Object.assign(new Error("secret diagnostic"), { code: "invalid_setup_link" }),
-  );
-  await show();
-  expect(screen.getByRole("alert")).toHaveTextContent("abgelaufen");
-  expect(screen.queryByText("secret diagnostic")).not.toBeInTheDocument();
 });

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ClubConsoleBackendAccountsApiAccountsData, ClubConsoleBackendAccountsApiAccountsErrors, ClubConsoleBackendAccountsApiAccountsResponses, ClubConsoleBackendAccountsApiAuditData, ClubConsoleBackendAccountsApiAuditErrors, ClubConsoleBackendAccountsApiAuditResponses, ClubConsoleBackendAccountsApiAuthenticatorResetData, ClubConsoleBackendAccountsApiAuthenticatorResetErrors, ClubConsoleBackendAccountsApiAuthenticatorResetResponses, ClubConsoleBackendAccountsApiConfigureGroupData, ClubConsoleBackendAccountsApiConfigureGroupErrors, ClubConsoleBackendAccountsApiConfigureGroupResponses, ClubConsoleBackendAccountsApiCreateAccountData, ClubConsoleBackendAccountsApiCreateAccountErrors, ClubConsoleBackendAccountsApiCreateAccountResponses, ClubConsoleBackendAccountsApiDeleteAccountData, ClubConsoleBackendAccountsApiDeleteAccountErrors, ClubConsoleBackendAccountsApiDeleteAccountResponses, ClubConsoleBackendAccountsApiDeleteGroupData, ClubConsoleBackendAccountsApiDeleteGroupErrors, ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiExchangeData, ClubConsoleBackendAccountsApiExchangeErrors, ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiFinishData, ClubConsoleBackendAccountsApiFinishErrors, ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiGroupsData, ClubConsoleBackendAccountsApiGroupsErrors, ClubConsoleBackendAccountsApiGroupsResponses, ClubConsoleBackendAccountsApiMembershipsData, ClubConsoleBackendAccountsApiMembershipsErrors, ClubConsoleBackendAccountsApiMembershipsResponses, ClubConsoleBackendAccountsApiPasswordRecoveryData, ClubConsoleBackendAccountsApiPasswordRecoveryErrors, ClubConsoleBackendAccountsApiPasswordRecoveryResponses, ClubConsoleBackendAccountsApiSessionData, ClubConsoleBackendAccountsApiSessionErrors, ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSetupPasswordData, ClubConsoleBackendAccountsApiSetupPasswordErrors, ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupTotpData, ClubConsoleBackendAccountsApiSetupTotpErrors, ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiTechnicalAdminData, ClubConsoleBackendAccountsApiTechnicalAdminErrors, ClubConsoleBackendAccountsApiTechnicalAdminResponses, ClubConsoleBackendAccountsApiUpdateAccountData, ClubConsoleBackendAccountsApiUpdateAccountErrors, ClubConsoleBackendAccountsApiUpdateAccountResponses, CsrfBootstrapData, CsrfBootstrapResponses, DeleteAllauthBrowserV1AuthSessionData, DeleteAllauthBrowserV1AuthSessionErrors, GetAllauthBrowserV1AccountAuthenticatorsData, GetAllauthBrowserV1AccountAuthenticatorsErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses, GetAllauthBrowserV1AccountAuthenticatorsResponses, GetAllauthBrowserV1AccountAuthenticatorsTotpData, GetAllauthBrowserV1AccountAuthenticatorsTotpErrors, GetAllauthBrowserV1AccountAuthenticatorsTotpResponses, GetAllauthBrowserV1AuthSessionData, GetAllauthBrowserV1AuthSessionErrors, GetAllauthBrowserV1AuthSessionResponses, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpData, PostAllauthBrowserV1AccountAuthenticatorsTotpErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpResponses, PostAllauthBrowserV1AccountPasswordChangeData, PostAllauthBrowserV1AccountPasswordChangeErrors, PostAllauthBrowserV1Auth2FaAuthenticateData, PostAllauthBrowserV1Auth2FaAuthenticateErrors, PostAllauthBrowserV1Auth2FaAuthenticateResponses, PostAllauthBrowserV1Auth2FaReauthenticateData, PostAllauthBrowserV1Auth2FaReauthenticateErrors, PostAllauthBrowserV1Auth2FaReauthenticateResponses, PostAllauthBrowserV1AuthLoginData, PostAllauthBrowserV1AuthLoginErrors, PostAllauthBrowserV1AuthLoginResponses, PostAllauthBrowserV1AuthReauthenticateData, PostAllauthBrowserV1AuthReauthenticateErrors, PostAllauthBrowserV1AuthReauthenticateResponses } from './types.gen';
+import type { ClubConsoleBackendAccountsApiAccountsData, ClubConsoleBackendAccountsApiAccountsErrors, ClubConsoleBackendAccountsApiAccountsResponses, ClubConsoleBackendAccountsApiAuditData, ClubConsoleBackendAccountsApiAuditErrors, ClubConsoleBackendAccountsApiAuditResponses, ClubConsoleBackendAccountsApiAuthenticatorResetData, ClubConsoleBackendAccountsApiAuthenticatorResetErrors, ClubConsoleBackendAccountsApiAuthenticatorResetResponses, ClubConsoleBackendAccountsApiConfigureGroupData, ClubConsoleBackendAccountsApiConfigureGroupErrors, ClubConsoleBackendAccountsApiConfigureGroupResponses, ClubConsoleBackendAccountsApiCreateAccountData, ClubConsoleBackendAccountsApiCreateAccountErrors, ClubConsoleBackendAccountsApiCreateAccountResponses, ClubConsoleBackendAccountsApiDeleteAccountData, ClubConsoleBackendAccountsApiDeleteAccountErrors, ClubConsoleBackendAccountsApiDeleteAccountResponses, ClubConsoleBackendAccountsApiDeleteGroupData, ClubConsoleBackendAccountsApiDeleteGroupErrors, ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiGroupsData, ClubConsoleBackendAccountsApiGroupsErrors, ClubConsoleBackendAccountsApiGroupsResponses, ClubConsoleBackendAccountsApiMembershipsData, ClubConsoleBackendAccountsApiMembershipsErrors, ClubConsoleBackendAccountsApiMembershipsResponses, ClubConsoleBackendAccountsApiPasswordRecoveryData, ClubConsoleBackendAccountsApiPasswordRecoveryErrors, ClubConsoleBackendAccountsApiPasswordRecoveryResponses, ClubConsoleBackendAccountsApiSessionData, ClubConsoleBackendAccountsApiSessionErrors, ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiTechnicalAdminData, ClubConsoleBackendAccountsApiTechnicalAdminErrors, ClubConsoleBackendAccountsApiTechnicalAdminResponses, ClubConsoleBackendAccountsApiUpdateAccountData, ClubConsoleBackendAccountsApiUpdateAccountErrors, ClubConsoleBackendAccountsApiUpdateAccountResponses, CsrfBootstrapData, CsrfBootstrapResponses, DeleteAllauthBrowserV1AuthSessionData, DeleteAllauthBrowserV1AuthSessionErrors, GetAllauthBrowserV1AccountAuthenticatorsData, GetAllauthBrowserV1AccountAuthenticatorsErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses, GetAllauthBrowserV1AccountAuthenticatorsResponses, GetAllauthBrowserV1AccountAuthenticatorsTotpData, GetAllauthBrowserV1AccountAuthenticatorsTotpErrors, GetAllauthBrowserV1AccountAuthenticatorsTotpResponses, GetAllauthBrowserV1AuthSessionData, GetAllauthBrowserV1AuthSessionErrors, GetAllauthBrowserV1AuthSessionResponses, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpData, PostAllauthBrowserV1AccountAuthenticatorsTotpErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpResponses, PostAllauthBrowserV1AccountPasswordChangeData, PostAllauthBrowserV1AccountPasswordChangeErrors, PostAllauthBrowserV1Auth2FaAuthenticateData, PostAllauthBrowserV1Auth2FaAuthenticateErrors, PostAllauthBrowserV1Auth2FaAuthenticateResponses, PostAllauthBrowserV1Auth2FaReauthenticateData, PostAllauthBrowserV1Auth2FaReauthenticateErrors, PostAllauthBrowserV1Auth2FaReauthenticateResponses, PostAllauthBrowserV1AuthLoginData, PostAllauthBrowserV1AuthLoginErrors, PostAllauthBrowserV1AuthLoginResponses, PostAllauthBrowserV1AuthReauthenticateData, PostAllauthBrowserV1AuthReauthenticateErrors, PostAllauthBrowserV1AuthReauthenticateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -266,50 +266,9 @@ export const clubConsoleBackendAccountsApiConfigureGroup = <ThrowOnError extends
 export const clubConsoleBackendAccountsApiDeleteGroup = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiDeleteGroupData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiDeleteGroupErrors, ThrowOnError> => (options.client ?? client).delete<ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiDeleteGroupErrors, ThrowOnError>({ url: '/api/administration/groups/{group_id}', ...options });
 
 /**
- * Exchange
- */
-export const clubConsoleBackendAccountsApiExchange = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiExchangeData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiExchangeErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiExchangeErrors, ThrowOnError>({
-    url: '/api/auth/exchange',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Session
  */
 export const clubConsoleBackendAccountsApiSession = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiSessionData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSessionErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSessionErrors, ThrowOnError>({ url: '/api/auth/session', ...options });
-
-/**
- * Finish
- */
-export const clubConsoleBackendAccountsApiFinish = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiFinishData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiFinishErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiFinishErrors, ThrowOnError>({
-    url: '/api/auth/setup/finish',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Setup Password
- */
-export const clubConsoleBackendAccountsApiSetupPassword = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiSetupPasswordData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupPasswordErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupPasswordErrors, ThrowOnError>({
-    url: '/api/auth/setup/password',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Setup Totp
- */
-export const clubConsoleBackendAccountsApiSetupTotp = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiSetupTotpData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiSetupTotpErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiSetupTotpErrors, ThrowOnError>({ url: '/api/auth/setup/totp', ...options });
 
 /**
  * Csrf Bootstrap

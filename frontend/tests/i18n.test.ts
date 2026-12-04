@@ -21,7 +21,7 @@ test("catalogue labels and audit actions preserve unknown identifiers safely", (
 });
 
 test("errors show localized stable codes rather than raw diagnostics", () => {
-  for (const code of ["session_expired", "authentication_required", "invalid_setup_link"])
+  for (const code of ["session_expired", "authentication_required"])
     expect(errorText(new Error(code))).toBe(t("auth.expired"));
   expect(errorText(Object.assign(new Error("private detail"), { code: "forbidden" }))).toBe(
     t("error.forbidden"),
