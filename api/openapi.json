@@ -1396,39 +1396,6 @@
         },
         "type": "object"
       },
-      "ExampleRequest": {
-        "properties": {
-          "message": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ],
-        "title": "ExampleRequest",
-        "type": "object"
-      },
-      "ExampleResponse": {
-        "properties": {
-          "healthy": {
-            "title": "Healthy",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message",
-          "healthy"
-        ],
-        "title": "ExampleResponse",
-        "type": "object"
-      },
       "FinishInput": {
         "properties": {
           "recovery_codes_saved": {
@@ -2245,60 +2212,6 @@
         "description": "The username.\n",
         "example": "wizard",
         "type": "string"
-      },
-      "ValidationDetail": {
-        "properties": {
-          "ctx": {
-            "additionalProperties": true,
-            "title": "Ctx",
-            "type": "object"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Loc",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Msg",
-            "type": "string"
-          },
-          "type": {
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationDetail",
-        "type": "object"
-      },
-      "ValidationResponse": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationDetail"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "required": [
-          "detail"
-        ],
-        "title": "ValidationResponse",
-        "type": "object"
       },
       "WebAuthnAuthenticator": {
         "allOf": [
@@ -4347,45 +4260,6 @@
           }
         },
         "summary": "Csrf Bootstrap"
-      }
-    },
-    "/api/example": {
-      "post": {
-        "operationId": "example_echo",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExampleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExampleResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "summary": "Example Echo"
       }
     }
   },

@@ -83,7 +83,7 @@ test("home is neutral and retains utility links without implying member access",
     "href",
     "/third-party/THIRD_PARTY_NOTICES.txt",
   );
-  expect(screen.getByRole("link", { name: "API-Beispiel" })).not.toHaveAttribute("aria-current");
+  expect(screen.queryByRole("link", { name: "API-Beispiel" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Zum Inhalt springen" })).toHaveAttribute(
     "href",
     "#main-content",
@@ -119,12 +119,6 @@ test("route changes update content, title and focus, including browser history e
     "aria-expanded",
     "true",
   );
-  fireEvent.click(screen.getByRole("link", { name: "API-Beispiel" }));
-  expect(screen.getByRole("heading", { level: 1, name: "API-Beispiel" })).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Nachricht" })).toBeVisible();
-  expect(
-    screen.queryByRole("heading", { name: "Noch nicht implementiert" }),
-  ).not.toBeInTheDocument();
 });
 test("groups collapse independently; icon-only navigation retains all accessible destinations", async () => {
   await renderApp();
@@ -162,26 +156,23 @@ test("mobile menu opens and closes on selection and has an explicit close contro
   fireEvent.click(within(dialog).getByRole("button", { name: "Menü schließen" }));
   expect(dialog).not.toHaveAttribute("open");
 });
-test.each(["/missing", "/design", "/members/missing"])(
-  "unknown route %s has a recoverable not-found page",
-  async (path) => {
-    window.history.replaceState(null, "", path);
-    await renderApp();
-    expect(screen.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
-    fireEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Übersicht" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
-  },
-);
+test.each([
+  "/missing",
+  "/design",
+  "/members/missing",
+  "/tools/api-example",
+  "/tools/api-example///",
+])("unknown route %s has a recoverable not-found page", async (path) => {
+  window.history.replaceState(null, "", path);
+  await renderApp();
+  expect(screen.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
+  fireEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Übersicht" }));
+  expect(screen.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+});
 test("trailing slashes resolve the same page", async () => {
   window.history.replaceState(null, "", "/settings/club/");
   await renderApp();
   expect(screen.getByRole("heading", { level: 1, name: "Vereinsdaten" })).toBeVisible();
-});
-test("API example accepts multiple trailing slashes", async () => {
-  window.history.replaceState(null, "", "/tools/api-example///");
-  await renderApp();
-  expect(screen.getByRole("heading", { level: 1, name: "API-Beispiel" })).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Nachricht" })).toBeVisible();
 });
 test("links preserve native modifier, target, external and cancelled navigation behavior", () => {
   render(

@@ -1,5 +1,3 @@
-from typing import Any
-
 from django.core.exceptions import (
     ObjectDoesNotExist,
 )
@@ -10,11 +8,9 @@ from django.db import IntegrityError
 from django.http import HttpRequest, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
-from django.views.decorators.csrf import csrf_protect
 from ninja import NinjaAPI, Schema
 from ninja.decorators import decorate_view
 from ninja.errors import ValidationError as RequestValidationError
-from pydantic import Field
 
 from .accounts.access import AccessDenied
 from .accounts.api import admin as administration_router
@@ -62,27 +58,6 @@ api.add_exception_handler(IntegrityError, conflict_error)
 api.add_exception_handler(ObjectDoesNotExist, missing_error)
 
 
-class ExampleRequest(Schema):
-    message: str = Field(min_length=1, max_length=100)
-
-
-class ExampleResponse(Schema):
-    message: str
-    healthy: bool
-
-
-class ValidationDetail(Schema):
-    # Ninja removes Pydantic's input/url, but retains optional validation context.
-    loc: list[str | int]
-    msg: str
-    type: str
-    ctx: dict[str, Any] = Field(default_factory=dict)
-
-
-class ValidationResponse(Schema):
-    detail: list[ValidationDetail]
-
-
 class CsrfResponse(Schema):
     token: str
 
@@ -91,13 +66,3 @@ class CsrfResponse(Schema):
 @decorate_view(never_cache)
 def csrf_bootstrap(request: HttpRequest) -> CsrfResponse:
     return CsrfResponse(token=get_token(request))
-
-
-@api.post(
-    "/example",
-    response={200: ExampleResponse, 422: ValidationResponse},
-    operation_id="example_echo",
-)
-@decorate_view(csrf_protect)
-def example_echo(request: HttpRequest, payload: ExampleRequest) -> ExampleResponse:
-    return ExampleResponse(message=payload.message, healthy=True)

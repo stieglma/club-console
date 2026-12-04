@@ -322,30 +322,6 @@ export type ErrorResponse = {
 };
 
 /**
- * ExampleRequest
- */
-export type ExampleRequest = {
-    /**
-     * Message
-     */
-    message: string;
-};
-
-/**
- * ExampleResponse
- */
-export type ExampleResponse = {
-    /**
-     * Healthy
-     */
-    healthy: boolean;
-    /**
-     * Message
-     */
-    message: string;
-};
-
-/**
  * FinishInput
  */
 export type FinishInput = {
@@ -783,40 +759,6 @@ export type User = {
  *
  */
 export type Username = string;
-
-/**
- * ValidationDetail
- */
-export type ValidationDetail = {
-    /**
-     * Ctx
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
-    /**
-     * Loc
-     */
-    loc: Array<string | number>;
-    /**
-     * Msg
-     */
-    msg: string;
-    /**
-     * Type
-     */
-    type: string;
-};
-
-/**
- * ValidationResponse
- */
-export type ValidationResponse = {
-    /**
-     * Detail
-     */
-    detail: Array<ValidationDetail>;
-};
 
 export type WebAuthnAuthenticator = BaseAuthenticator & {
     id: AuthenticatorId;
@@ -2066,28 +2008,3 @@ export type CsrfBootstrapResponses = {
 };
 
 export type CsrfBootstrapResponse = CsrfBootstrapResponses[keyof CsrfBootstrapResponses];
-
-export type ExampleEchoData = {
-    body: ExampleRequest;
-    path?: never;
-    query?: never;
-    url: '/api/example';
-};
-
-export type ExampleEchoErrors = {
-    /**
-     * Unprocessable Content
-     */
-    422: ValidationResponse;
-};
-
-export type ExampleEchoError = ExampleEchoErrors[keyof ExampleEchoErrors];
-
-export type ExampleEchoResponses = {
-    /**
-     * OK
-     */
-    200: ExampleResponse;
-};
-
-export type ExampleEchoResponse = ExampleEchoResponses[keyof ExampleEchoResponses];

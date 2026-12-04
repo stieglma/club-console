@@ -3,11 +3,10 @@ import type { SessionResponse } from "@/api/generated/types.gen";
 import { accountApi } from "@/api/accounts";
 import { Administration } from "@/components/Administration";
 import { Authentication, PersonalSecurity } from "@/components/Authentication";
-import { ApiExample } from "@/components/ApiExample";
 import { errorText, t } from "@/lib/i18n";
 import { Icon, type IconName } from "@/components/layout/Icon";
 import { AppLink, usePathname } from "@/lib/navigation";
-import { navigationGroups, normalizePathname, resolvePage } from "@/lib/pages";
+import { navigationGroups, resolvePage } from "@/lib/pages";
 import { ClubBrand } from "@/components/layout/ClubBrand";
 import "./shell.css";
 
@@ -40,14 +39,13 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
           : "members.read",
     );
   const page = home ? null : resolvePage(pathname);
-  const isApiExample = normalizePathname(pathname) === "/tools/api-example";
   const title = home
     ? t("home.title")
     : administration
       ? t(`admin.${administration}`)
       : security
         ? t("auth.personal")
-        : (page?.title ?? (isApiExample ? t("shell.api") : t("shell.notFound")));
+        : (page?.title ?? t("shell.notFound"));
   const [collapsed, setCollapsed] = useState(false);
   const [message, setMessage] = useState("");
   const [closedGroups, setClosedGroups] = useState<string[]>(() =>
@@ -234,17 +232,14 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
           {t("shell.openMenu")}
         </button>
         <header className="shell-page-header">
-          <p className="shell-eyebrow">
-            {page?.group ?? (isApiExample ? t("shell.technology") : "Club Console")}
-          </p>
+          <p className="shell-eyebrow">{page?.group ?? "Club Console"}</p>
           <h1>{title}</h1>
           <p className="shell-page-description">
             {home
               ? t("home.description")
               : administration || security
                 ? ""
-                : (page?.description ??
-                  (isApiExample ? t("shell.apiDescription") : t("shell.missingDescription")))}
+                : (page?.description ?? t("shell.missingDescription"))}
           </p>
         </header>
         {message && <p role="alert">{message}</p>}
@@ -276,8 +271,6 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
             <p>{t("shell.placeholder")}</p>
             <p className="shell-placeholder-note">{t("shell.noData")}</p>
           </section>
-        ) : isApiExample ? (
-          <ApiExample />
         ) : (
           <section className="shell-placeholder" aria-labelledby="not-found-title">
             <span className="shell-placeholder-icon">
@@ -293,9 +286,6 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
         <footer className="shell-footer">
           <span>Club Console</span>
           <div>
-            <AppLink href="/tools/api-example" aria-current={isApiExample ? "page" : undefined}>
-              {t("shell.api")}
-            </AppLink>
             <a href={`${import.meta.env.BASE_URL}third-party/THIRD_PARTY_NOTICES.txt`}>
               {t("shell.notices")}
             </a>

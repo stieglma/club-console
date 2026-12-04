@@ -137,21 +137,6 @@ export const zErrorResponse = z.object({
 });
 
 /**
- * ExampleRequest
- */
-export const zExampleRequest = z.object({
-    message: z.string().min(1).max(100)
-});
-
-/**
- * ExampleResponse
- */
-export const zExampleResponse = z.object({
-    healthy: z.boolean(),
-    message: z.string()
-});
-
-/**
  * FinishInput
  */
 export const zFinishInput = z.object({
@@ -508,23 +493,6 @@ export const zReauthenticationResponse = z.object({
     status: z.literal(401)
 });
 
-/**
- * ValidationDetail
- */
-export const zValidationDetail = z.object({
-    ctx: z.record(z.string(), z.unknown()).optional(),
-    loc: z.array(z.union([z.string(), z.int()])),
-    msg: z.string(),
-    type: z.string()
-});
-
-/**
- * ValidationResponse
- */
-export const zValidationResponse = z.object({
-    detail: z.array(zValidationDetail)
-});
-
 export const zWebAuthnAuthenticator = zBaseAuthenticator.and(z.object({
     id: zAuthenticatorId,
     is_passwordless: z.boolean().optional(),
@@ -791,10 +759,3 @@ export const zClubConsoleBackendAccountsApiSetupTotpResponse = zTotpSetupRespons
  * OK
  */
 export const zCsrfBootstrapResponse = zCsrfResponse;
-
-export const zExampleEchoBody = zExampleRequest;
-
-/**
- * OK
- */
-export const zExampleEchoResponse = zExampleResponse;
