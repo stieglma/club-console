@@ -52,6 +52,23 @@ async function renderApp() {
 }
 const pages = navigationGroups.flatMap((group) => group.pages);
 
+test("access readers get group navigation without audit or account administration", async () => {
+  vi.mocked(accountApi.session).mockResolvedValue({
+    authenticated: true,
+    admitted: true,
+    step: "ready",
+    email: "reader@example.org",
+    technical_admin: false,
+    totp_enrolled: false,
+    totp_required: false,
+    permissions: ["access.read"],
+  });
+  await renderApp();
+  expect(screen.getByRole("link", { name: "Zugriffsgruppen" })).toHaveAttribute("href", "/access");
+  expect(screen.queryByRole("link", { name: /Änderungsprotokoll/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Benutzerkonten" })).not.toBeInTheDocument();
+});
+
 test("home is neutral and retains utility links without implying member access", async () => {
   await renderApp();
   expect(screen.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();

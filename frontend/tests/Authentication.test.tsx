@@ -194,6 +194,33 @@ test("password changes never send a null second-factor code for unenrolled accou
   expect(challenge).not.toHaveBeenCalled();
   expect(screen.getByRole("status")).toHaveTextContent("Ihr Passwort wurde geändert");
 });
+test.each([false, true])(
+  "recovery codes cannot leak across setup flows (late response: %s)",
+  async (late) => {
+    const state = vi.spyOn(accountApi, "session").mockResolvedValue(session("recovery_codes"));
+    let resolveOld!: (value: { data: { unused_codes: string[] } }) => void;
+    const old = new Promise<{ data: { unused_codes: string[] } }>((resolve) => {
+      resolveOld = resolve;
+    });
+    vi.spyOn(accountApi, "codes")
+      .mockReturnValueOnce(old as ReturnType<typeof accountApi.codes>)
+      .mockRejectedValueOnce(new Error("request failed"));
+    await show();
+    if (!late) await act(async () => resolveOld({ data: { unused_codes: ["OLD-ACCOUNT-CODE"] } }));
+    state.mockResolvedValue(session("login"));
+    await act(async () => {
+      window.dispatchEvent(new Event("session-invalidated"));
+    });
+    state.mockResolvedValue(session("recovery_codes"));
+    await act(async () => {
+      window.dispatchEvent(new Event("session-invalidated"));
+    });
+    if (late) await act(async () => resolveOld({ data: { unused_codes: ["OLD-ACCOUNT-CODE"] } }));
+    expect(screen.queryByText("OLD-ACCOUNT-CODE")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /gespeichert/i })).toBeDisabled();
+  },
+);
+
 test("expired tokens produce a localized message without raw server errors", async () => {
   window.history.replaceState(null, "", "/setup#token=expired-fixture-token");
   vi.spyOn(accountApi, "exchange").mockRejectedValue(

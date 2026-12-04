@@ -16,9 +16,11 @@ export function Authentication({
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [codes, setCodes] = useState<string[]>([]);
+  const [recovery, setRecovery] = useState<{ key: string; codes: string[] } | null>(null);
+  const recoveryKey = session?.step === "recovery_codes" ? (session.email ?? "") : null;
+  const codes =
+    recoveryKey !== null && recovery && recovery.key === recoveryKey ? recovery.codes : [];
   const initial = useRef<Promise<SessionResponse> | null>(null);
-  const initializedStep = useRef("");
   async function refresh() {
     setSession(await accountApi.session());
   }
@@ -46,16 +48,22 @@ export function Authentication({
     void initial.current.then(setSession).catch((error: unknown) => setMessage(errorText(error)));
   }, []);
   useEffect(() => {
-    const step = session?.step ?? "";
-    if (initializedStep.current === step) return;
-    initializedStep.current = step;
-    if (step === "recovery_codes") {
+    let active = true;
+    setRecovery(null);
+    if (recoveryKey !== null) {
       void accountApi
         .codes()
-        .then((result) => setCodes(result.data.unused_codes))
-        .catch((error: unknown) => setMessage(errorText(error)));
+        .then((result) => {
+          if (active) setRecovery({ key: recoveryKey, codes: result.data.unused_codes });
+        })
+        .catch((error: unknown) => {
+          if (active) setMessage(errorText(error));
+        });
     }
-  }, [session?.step]);
+    return () => {
+      active = false;
+    };
+  }, [recoveryKey]);
   // Recheck policy after tab switches; no credentials or bearer tokens are persisted.
   useEffect(() => {
     const restore = () => {

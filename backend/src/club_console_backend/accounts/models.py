@@ -71,6 +71,8 @@ class GroupRole(models.Model):
 
 
 class SecurityAudit(models.Model):
+    actor_identity = models.UUIDField(null=True, editable=False)
+    target_identity = models.UUIDField(null=True, editable=False)
     occurred_at = models.DateTimeField(auto_now_add=True, db_index=True)
     actor = models.ForeignKey(
         User, null=True, on_delete=models.SET_NULL, related_name="actions"
@@ -94,6 +96,7 @@ class SetupGrant(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     digest = models.CharField(max_length=64, unique=True)
+    file_delivered = models.BooleanField(default=False, editable=False)
     purpose = models.CharField(max_length=16, choices=Purpose.choices)
     expires_at = models.DateTimeField()
     consumed_at = models.DateTimeField(null=True)

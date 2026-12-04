@@ -12,7 +12,7 @@ from django.http import JsonResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils import timezone
 
-from .access import AccessDenied, access_lock, login_allowed, totp_enrolled
+from .access import AccessDenied, login_allowed, totp_enrolled
 from .models import User
 from .security import proved_factor, require_session
 
@@ -50,8 +50,18 @@ class SecurityMiddleware:
             not in ALLOWED.get(request.path.removeprefix(HEADLESS), set())
         ):
             return error("not_found", 404)
-        with transaction.atomic():
-            access_lock()
+        # Administration services take the global lock only for their mutations.
+        # Serialize setup/MFA writes per account, not across unrelated accounts.
+        account_write = (
+            request.method == "POST"
+            and request.user.is_authenticated
+            and request.path.startswith((HEADLESS, "/api/auth/setup/"))
+        )
+        if account_write:
+            with transaction.atomic():
+                User.objects.select_for_update().filter(pk=request.user.pk).first()
+                response = self.handle(request)
+        else:
             response = self.handle(request)
         response["Cache-Control"] = "no-store"
         response["Referrer-Policy"] = "no-referrer"
@@ -73,8 +83,7 @@ class SecurityMiddleware:
             if rejected:
                 return error("csrf_failed")
         if request.user.is_authenticated:
-            # Earlier middleware may have resolved Django's lazy user before the
-            # access lock was acquired. Refresh account state under that lock.
+            # Never trust a previously resolved lazy user's lifecycle/version.
             user = User.objects.filter(pk=request.user.pk).first()
             if user is None:
                 logout(request)
@@ -88,6 +97,7 @@ class SecurityMiddleware:
                 return error("session_expired", 401)
         stage = get_pending_stage(request)
         if stage:
+            request._verified_security = request.session.get("partial_security")
             user = cast(User, stage.login.user)
             if not login_allowed(user) or request.session.get("partial_security") != [
                 user.pk,
@@ -121,9 +131,37 @@ class SecurityMiddleware:
             request.user.password if request.user.is_authenticated else None
         )
         response = self.get_response(request)
+        if request.method in {"GET", "HEAD", "OPTIONS"}:
+            return response
+        # Password verification and grant derivation have completed. Revalidate
+        # the identity/version they proved under a short per-account lock before
+        # publishing session credentials. Never upgrade a stale session version.
+        with transaction.atomic():
+            return self.finalize(
+                request, response, headless, route, before_enrolled, before_password
+            )
+
+    def finalize(
+        self, request, response, headless, route, before_enrolled, before_password
+    ):
         if request.user.is_authenticated:
-            # This can become authenticated only through an allowed login flow
-            # or the setup-grant endpoint, while holding the access lock.
+            current = (
+                User.objects.select_for_update().filter(pk=request.user.pk).first()
+            )
+            if (
+                current is None
+                or not login_allowed(current)
+                or current.security_version != request.user.security_version
+                or getattr(
+                    request,
+                    "_verified_security",
+                    [current.pk, current.security_version],
+                )
+                != [current.pk, current.security_version]
+            ):
+                logout(request)
+                return error("session_expired", 401)
+            request.user = current
             if "security_version" not in request.session:
                 request.session.set_expiry(
                     timezone.now() + timedelta(seconds=settings.SESSION_COOKIE_AGE)
@@ -154,8 +192,25 @@ class SecurityMiddleware:
         else:
             stage = get_pending_stage(request)
             if stage:
+                candidate = cast(User, stage.login.user)
+                current = (
+                    User.objects.select_for_update().filter(pk=candidate.pk).first()
+                )
+                if (
+                    current is None
+                    or not login_allowed(current)
+                    or current.security_version != candidate.security_version
+                    or getattr(
+                        request,
+                        "_verified_security",
+                        request.session.get("partial_security"),
+                    )
+                    != [current.pk, current.security_version]
+                ):
+                    logout(request)
+                    return error("session_expired", 401)
                 request.session["partial_security"] = [
-                    cast(User, stage.login.user).pk,
-                    cast(User, stage.login.user).security_version,
+                    current.pk,
+                    current.security_version,
                 ]
         return response

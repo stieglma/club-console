@@ -43,7 +43,9 @@ export function Administration({
   const allowed =
     section === "accounts"
       ? (session.permissions ?? []).includes("users.read")
-      : session.technical_admin;
+      : section === "groups"
+        ? session.technical_admin || (session.permissions ?? []).includes("access.read")
+        : session.technical_admin;
   async function load() {
     if (!allowed) return;
     if (section === "audit") setAudit(await accountApi.audit(offset));
@@ -257,19 +259,24 @@ export function Administration({
         <div className="group-editors">
           {[
             ...groups.groups,
-            {
-              id: null,
-              name: "",
-              roles: [] as string[],
-              membership_management: "technical",
-              broad_delegation: false,
-            },
+            ...(session.technical_admin
+              ? [
+                  {
+                    id: null,
+                    name: "",
+                    roles: [] as string[],
+                    membership_management: "technical",
+                    broad_delegation: false,
+                  },
+                ]
+              : []),
           ].map((group) => (
             <article className="group-editor" key={group.id ?? "new"}>
               <h2>{group.name || t("admin.newGroup")}</h2>
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
+                  if (!session.technical_admin) return;
                   const data = new FormData(event.currentTarget);
                   const input: GroupInput = {
                     id: group.id,
@@ -281,49 +288,53 @@ export function Administration({
                   void perform(() => accountApi.configure(input));
                 }}
               >
-                <label>
-                  {t("admin.name")}
-                  <input name="name" defaultValue={group.name} required maxLength={150} />
-                </label>
-                <label>
-                  {t("admin.policy")}
-                  <select name="policy" defaultValue={group.membership_management}>
-                    <option value="technical">{t("admin.technicalOnly")}</option>
-                    <option value="user_admin">{t("admin.userAdmins")}</option>
-                  </select>
-                </label>
-                <label>
-                  <input name="broad" type="checkbox" defaultChecked={group.broad_delegation} />
-                  {t("admin.broad")}
-                </label>
-                <fieldset>
-                  <legend>{t("admin.roles")}</legend>
-                  {groups.roles.map((role) => (
-                    <label key={role.id}>
-                      <input
-                        name="roles"
-                        value={role.id}
-                        type="checkbox"
-                        defaultChecked={group.roles.includes(role.id)}
-                      />
-                      <span>
-                        {catalogueLabel("role", role.id)}
-                        <small>
-                          {role.permissions
-                            .map((permission) => catalogueLabel("permission", permission))
-                            .join(", ")}
-                        </small>
-                      </span>
-                    </label>
-                  ))}
+                <fieldset disabled={!session.technical_admin}>
+                  <label>
+                    {t("admin.name")}
+                    <input name="name" defaultValue={group.name} required maxLength={150} />
+                  </label>
+                  <label>
+                    {t("admin.policy")}
+                    <select name="policy" defaultValue={group.membership_management}>
+                      <option value="technical">{t("admin.technicalOnly")}</option>
+                      <option value="user_admin">{t("admin.userAdmins")}</option>
+                    </select>
+                  </label>
+                  <label>
+                    <input name="broad" type="checkbox" defaultChecked={group.broad_delegation} />
+                    {t("admin.broad")}
+                  </label>
+                  <fieldset>
+                    <legend>{t("admin.roles")}</legend>
+                    {groups.roles.map((role) => (
+                      <label key={role.id}>
+                        <input
+                          name="roles"
+                          value={role.id}
+                          type="checkbox"
+                          defaultChecked={group.roles.includes(role.id)}
+                        />
+                        <span>
+                          {catalogueLabel("role", role.id)}
+                          <small>
+                            {role.permissions
+                              .map((permission) => catalogueLabel("permission", permission))
+                              .join(", ")}
+                          </small>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  {session.technical_admin && (
+                    <div className="form-actions">
+                      <button type="submit" className="auth-primary" disabled={busy}>
+                        {t("admin.save")}
+                      </button>
+                    </div>
+                  )}
                 </fieldset>
-                <div className="form-actions">
-                  <button type="submit" className="auth-primary" disabled={busy}>
-                    {t("admin.save")}
-                  </button>
-                </div>
               </form>
-              {group.id !== null && (
+              {session.technical_admin && group.id !== null && (
                 <button
                   disabled={busy}
                   onClick={() => {
@@ -362,7 +373,12 @@ export function Administration({
                       <p className="audit-description">{auditDescription(event)}</p>
                     </td>
                     <td>{auditTarget(event)}</td>
-                    <td>{event.actor_label || t("audit.system")}</td>
+                    <td>
+                      {event.actor_label || event.actor_identity || t("audit.system")}
+                      {event.actor_label && event.actor_identity && (
+                        <small>{event.actor_identity}</small>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {!audit.items.length && (

@@ -245,6 +245,34 @@ def test_delete_account_removes_identity_and_preserves_audit(technical):
     assert event.target_id is None
     assert event.details == {"identity": identity}
     assert event.actor_id == technical.pk
+    assert str(event.target_identity) == identity
+    assert event.actor_identity == technical.identity
+
+
+def test_revoked_actor_cannot_mutate_with_previously_checked_credentials(technical):
+    from club_console_backend.accounts.access import revoke_sessions
+
+    stale = User.objects.get(pk=technical.pk)
+    revoke_sessions(technical)
+    assert_denied("session_expired", create_account, stale, "denied@example.org")
+    assert not User.objects.filter(email="denied@example.org").exists()
+
+
+def test_deleted_actor_and_target_keep_historical_uuid_snapshots(technical):
+    from club_console_backend.accounts.access import audit
+
+    target = account("historical-target@example.org")
+    actor = account("historical-actor@example.org", technical=True)
+    audit("account.updated", actor, target)
+    event = SecurityAudit.objects.get(action="account.updated")
+    actor_identity, target_identity = actor.identity, target.identity
+    delete_account(technical, target.pk)
+    delete_account(technical, actor.pk)
+    event.refresh_from_db()
+    assert event.actor_id is None
+    assert event.target_id is None
+    assert event.actor_identity == actor_identity
+    assert event.target_identity == target_identity
 
 
 def test_delete_account_enforces_protected_accounts(board, technical):

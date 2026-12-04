@@ -31,7 +31,7 @@ def digest_token(token: str) -> str:
     ).hex()
 
 
-def issue_grant(user: User, purpose: str) -> str:
+def issue_grant(user: User, purpose: str, *, file_delivered: bool = False) -> str:
     """Caller holds the access lock and is responsible for secure delivery."""
     now = timezone.now()
     SetupGrant.objects.filter(user=user, consumed_at=None, revoked_at=None).update(
@@ -42,6 +42,7 @@ def issue_grant(user: User, purpose: str) -> str:
         user=user,
         digest=digest_token(token),
         purpose=purpose,
+        file_delivered=file_delivered,
         expires_at=now + timedelta(hours=24),
     )
     return token

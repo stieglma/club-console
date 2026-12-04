@@ -67,6 +67,55 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+test("access readers can inspect groups but cannot mutate or open audit", async () => {
+  const configure = vi.spyOn(accountApi, "configure");
+  const remove = vi.spyOn(accountApi, "deleteGroup");
+  const view = render(
+    <Administration section="groups" session={session(["access.read"])} refresh={refresh} />,
+  );
+  expect(await screen.findByRole("heading", { name: "Mitglied" })).toBeVisible();
+  expect(screen.getByDisplayValue("Mitglied")).toBeDisabled();
+  expect(
+    screen.getByRole("checkbox", { name: /Weitreichende Zuweisungsbefugnis/i }),
+  ).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Speichern" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Löschen" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Neue Gruppe" })).not.toBeInTheDocument();
+  expect(configure).not.toHaveBeenCalled();
+  expect(remove).not.toHaveBeenCalled();
+  view.rerender(
+    <Administration section="audit" session={session(["access.read"])} refresh={refresh} />,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("keine Berechtigung");
+  expect(accountApi.audit).not.toHaveBeenCalled();
+});
+
+test("deleted audit identities remain visible instead of becoming system events", async () => {
+  const actor = "00000000-0000-4000-8000-000000000003";
+  const target = "00000000-0000-4000-8000-000000000004";
+  vi.mocked(accountApi.audit).mockResolvedValue({
+    count: 1,
+    items: [
+      {
+        id: 8,
+        action: "account.updated",
+        actor_id: null,
+        target_id: null,
+        actor_label: null,
+        target_label: null,
+        actor_identity: actor,
+        target_identity: target,
+        occurred_at: "2025-01-01T00:00:00Z",
+        details: {},
+      },
+    ],
+  });
+  render(<Administration section="audit" session={session([], true)} refresh={refresh} />);
+  expect(await screen.findByText(actor)).toBeVisible();
+  expect(screen.getByText(target)).toBeVisible();
+  expect(screen.queryByText("System / Betreiber")).not.toBeInTheDocument();
+});
+
 test("missing account permission denies the view without protected requests", () => {
   render(<Administration section="accounts" session={session()} refresh={refresh} />);
   expect(screen.getByRole("alert")).toHaveTextContent("keine Berechtigung");

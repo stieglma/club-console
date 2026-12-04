@@ -278,6 +278,7 @@ def test_password_recovery_does_not_replace_existing_second_factor(settings, req
     second.save()
     other = Client(enforce_csrf_checks=True)
     enroll_account(other, second)
+    second.refresh_from_db()
     token = issue_password_recovery(second, account.pk)
     assert client.get("/api/auth/session").status_code == 401
     assert post(client, "/api/auth/exchange", {"token": token}).status_code == 200
@@ -702,3 +703,67 @@ def test_admin_reset_requires_fresh_enrollment_and_revokes_session(settings):
     state = client.get("/api/auth/session").json()
     assert state["step"] == "enroll_totp"
     assert state["notice"] == "authenticator_reset"
+
+
+def test_pending_enrollment_uses_configured_encrypted_session(settings):
+    from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
+    from django.contrib.sessions.backends.db import SessionStore as DatabaseSessionStore
+    from django.contrib.sessions.models import Session
+
+    assert settings.SESSION_ENGINE == "club_console_backend.accounts.sessions"
+    account = user()
+    client = Client(enforce_csrf_checks=True)
+    login(client, account)
+    secret = client.get("/api/auth/setup/totp").json()["secret"]
+    assert client.session[SECRET_SESSION_KEY] == secret
+    stored = Session.objects.get(session_key=client.session.session_key)
+    raw = DatabaseSessionStore().decode(stored.session_data)
+    assert raw[SECRET_SESSION_KEY] != secret
+    assert MFAAdapter().decrypt(raw[SECRET_SESSION_KEY]) == secret
+    assert secret not in json.dumps(raw)
+
+
+def test_login_and_session_reads_do_not_take_global_access_lock(settings):
+    from django.db import connection
+
+    settings.AUTH_TOTP_REQUIRED = False
+    account = user()
+    statements = []
+
+    def capture(execute, sql, params, many, context):
+        statements.append(sql)
+        return execute(sql, params, many, context)
+
+    client = Client(enforce_csrf_checks=True)
+    with connection.execute_wrapper(capture):
+        assert login(client, account).status_code == 200
+        assert client.get("/api/auth/session").json()["admitted"]
+    assert not any("accounts_accesslock" in sql for sql in statements)
+
+
+@pytest.mark.parametrize("mfa", [False, True])
+def test_revocation_during_password_verification_cannot_publish_session(
+    settings, monkeypatch, mfa
+):
+    from club_console_backend.accounts.adapters import AuthenticationBackend
+
+    settings.AUTH_TOTP_REQUIRED = mfa
+    account = user()
+    if mfa:
+        Authenticator.objects.create(
+            user=account, type="totp", data={"secret": "synthetic"}
+        )
+    original = AuthenticationBackend._check_password
+
+    def verify_then_revoke(self, candidate, password):
+        result = original(self, candidate, password)
+        if result:
+            # A different worker revokes after the credential was checked.
+            current = User.objects.get(pk=result.pk)
+            revoke_sessions(current)
+        return result
+
+    monkeypatch.setattr(AuthenticationBackend, "_check_password", verify_then_revoke)
+    client = Client(enforce_csrf_checks=True)
+    assert login(client, account).status_code == 401
+    assert client.get("/api/auth/session").json()["step"] == "login"

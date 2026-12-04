@@ -104,7 +104,12 @@ def audit(
     if action not in SYSTEM_ACTIONS:
         raise ValueError("Only administrative system changes may be audited")
     SecurityAudit.objects.create(
-        action=action, actor=actor, target=target, details=details
+        action=action,
+        actor=actor,
+        target=target,
+        actor_identity=actor.identity if actor else None,
+        target_identity=target.identity if target else None,
+        details=details,
     )
 
 
@@ -133,9 +138,11 @@ def seed_defaults() -> None:
 
 
 def locked_actor(actor: User, permission: Permission | None = None) -> User:
-    actor = User.objects.get(pk=actor.pk)
-    require_access(actor, permission)
-    return actor
+    current = User.objects.select_for_update().get(pk=actor.pk)
+    if current.security_version != actor.security_version:
+        raise AccessDenied("session_expired")
+    require_access(current, permission)
+    return current
 
 
 def can_manage_sensitive(actor: User, target: User) -> None:

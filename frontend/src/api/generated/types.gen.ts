@@ -89,6 +89,10 @@ export type AuditResponse = {
      */
     actor_id: number | null;
     /**
+     * Actor Identity
+     */
+    actor_identity?: string | null;
+    /**
      * Actor Label
      */
     actor_label: string | null;
@@ -110,6 +114,10 @@ export type AuditResponse = {
      * Target Id
      */
     target_id: number | null;
+    /**
+     * Target Identity
+     */
+    target_identity?: string | null;
     /**
      * Target Label
      */

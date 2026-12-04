@@ -182,12 +182,9 @@ function Shell({ session, refresh }: { session: SessionResponse; refresh: () => 
             {link("/security", t("auth.personal"), "settings")}
             {(session.permissions ?? []).includes("users.read") &&
               link("/users", t("admin.accounts"), "people")}
-            {session.technical_admin && (
-              <>
-                {link("/access", t("admin.groups"), "contact")}
-                {link("/audit", t("admin.audit"), "list")}
-              </>
-            )}
+            {(session.technical_admin || (session.permissions ?? []).includes("access.read")) &&
+              link("/access", t("admin.groups"), "contact")}
+            {session.technical_admin && link("/audit", t("admin.audit"), "list")}
             <li>
               <button
                 className="shell-nav-link"

@@ -808,6 +808,17 @@
             ],
             "title": "Actor Id"
           },
+          "actor_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Identity"
+          },
           "actor_label": {
             "anyOf": [
               {
@@ -843,6 +854,17 @@
               }
             ],
             "title": "Target Id"
+          },
+          "target_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Identity"
           },
           "target_label": {
             "anyOf": [

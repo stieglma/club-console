@@ -16,6 +16,14 @@ from .models import User
 
 
 class AuthenticationBackend(AllauthBackend):
+    def _check_password(self, user, password):
+        result = super()._check_password(user, password)
+        if isinstance(result, User) and context.request is not None:
+            # Keep the version of the object whose password was actually checked;
+            # allauth may reload the user when constructing a pending MFA stage.
+            context.request._verified_security = [result.pk, result.security_version]
+        return result
+
     def _authenticate_by_username(self, username, password):
         if username.casefold() != "admin":
             return None

@@ -70,7 +70,6 @@ SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_ENGINE = "club_console_backend.accounts.sessions"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_ENGINE = "django.contrib.sessions.backends.db"
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": (

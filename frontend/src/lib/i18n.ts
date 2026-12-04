@@ -40,8 +40,13 @@ function names(value: unknown): string {
 }
 export function auditTarget(event: {
   target_label?: string | null;
+  target_identity?: string | null;
   details: Record<string, unknown>;
 }): string {
+  if (event.target_identity)
+    return event.target_label
+      ? `${event.target_label} (${event.target_identity})`
+      : event.target_identity;
   if (event.target_label) return event.target_label;
   const value = record(event.details.after).name ?? record(event.details.before).name;
   return typeof value === "string" ? value : "—";

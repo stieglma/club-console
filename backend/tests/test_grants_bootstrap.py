@@ -392,3 +392,27 @@ def test_concurrent_bootstrap_creates_one_identity_and_one_grant(settings):
         digest_token(token_from_file(Path(settings.BOOTSTRAP_LINK_FILE)))
         == SetupGrant.objects.get().digest
     )
+
+
+def test_browser_bootstrap_recovery_survives_restart_without_private_file(settings):
+    initialize()
+    bootstrap = User.objects.get(is_bootstrap=True)
+    consume_grant(token_from_file(link_path()))
+    bootstrap.set_password("public-testing-password-731!")
+    bootstrap.password_change_required = False
+    bootstrap.state = User.State.ACTIVE
+    bootstrap.save()
+    remove_link()
+    admin = User.objects.create_user(
+        username="other-admin",
+        email="other@example.org",
+        password="public-testing-password-731!",
+        is_technical_admin=True,
+        state=User.State.ACTIVE,
+        password_change_required=False,
+    )
+    token = issue_password_recovery(admin, bootstrap.pk)
+    assert not link_path().exists()
+    initialize()
+    assert consume_grant(token)[0].pk == bootstrap.pk
+    assert not SetupGrant.objects.get(digest=digest_token(token)).file_delivered

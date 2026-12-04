@@ -125,7 +125,7 @@ def initialize() -> None:
         )
         bootstrap.set_unusable_password()
         bootstrap.save()
-        token = issue_grant(bootstrap, SetupGrant.Purpose.INITIAL)
+        token = issue_grant(bootstrap, SetupGrant.Purpose.INITIAL, file_delivered=True)
         path = write_link(token)
         audit("bootstrap.created", target=bootstrap)
         transaction.on_commit(
@@ -135,6 +135,7 @@ def initialize() -> None:
         # Never rotate an existing grant silently, even when its file was lost.
         valid = SetupGrant.objects.filter(
             user=bootstrap,
+            file_delivered=True,
             consumed_at=None,
             revoked_at=None,
             expires_at__gt=timezone.now(),
@@ -195,7 +196,7 @@ def operator_recover(identity: str) -> Path:
     user.recovery_notice = "operator_recovery"
     user.save(update_fields=["password", "password_change_required", "recovery_notice"])
     Authenticator.objects.filter(user=user).delete()
-    token = issue_grant(user, SetupGrant.Purpose.OPERATOR)
+    token = issue_grant(user, SetupGrant.Purpose.OPERATOR, file_delivered=True)
     destination = link_path()
     if not user.is_bootstrap:
         destination = destination.with_name(f"account-{user.identity}-setup-link")

@@ -270,9 +270,11 @@ class CreatedAccountResponse(AccountResponse):
 @admin.post("/accounts", response=responses(CreatedAccountResponse))
 def create_account(request: HttpRequest, payload: CreateAccountInput):
     actor = require_session(request, "users.write", recent=True)
-    user = access.create_account(actor, payload.email)
-    token = issue_grant(user, SetupGrant.Purpose.INITIAL)
-    access.audit("account.setup_link_issued", actor, user)
+    with transaction.atomic():
+        access.access_lock()
+        user = access.create_account(actor, payload.email)
+        token = issue_grant(user, SetupGrant.Purpose.INITIAL)
+        access.audit("account.setup_link_issued", actor, user)
     return CreatedAccountResponse(
         **account_data(user).model_dump(), setup_link=setup_url(token)
     )
@@ -439,6 +441,8 @@ class AuditResponse(Schema):
     occurred_at: datetime
     actor_id: int | None
     target_id: int | None
+    actor_identity: str | None = None
+    target_identity: str | None = None
     action: str
     details: dict[str, object]
     actor_label: str | None
@@ -465,6 +469,10 @@ def audit(request: HttpRequest, offset: int = 0, limit: int = 25):
                 occurred_at=row.occurred_at,
                 actor_id=row.actor_id,
                 target_id=row.target_id,
+                actor_identity=str(row.actor_identity) if row.actor_identity else None,
+                target_identity=str(row.target_identity)
+                if row.target_identity
+                else None,
                 action=row.action,
                 details=row.details,
                 actor_label=(row.actor.email or "Bootstrap") if row.actor else None,

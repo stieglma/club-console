@@ -36,11 +36,13 @@ export const zApplicationError = z.object({
 export const zAuditResponse = z.object({
     action: z.string(),
     actor_id: z.int().nullable(),
+    actor_identity: z.string().nullish(),
     actor_label: z.string().nullable(),
     details: z.record(z.string(), z.unknown()),
     id: z.int(),
     occurred_at: z.iso.datetime(),
     target_id: z.int().nullable(),
+    target_identity: z.string().nullish(),
     target_label: z.string().nullable()
 });
 
