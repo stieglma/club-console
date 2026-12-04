@@ -30,6 +30,14 @@ updates:
     groups:
       javascript:
         patterns: ["*"]
+    # TypeScript 7 lacks the compiler API required by @hey-api/openapi-ts.
+    # Remove this constraint once the generator supports TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7.0.0 <8.0.0"]
+      # Update manually with Vite+; its bundled Vitest requires an exact match.
+      - dependency-name: "@vitest/coverage-v8"
+        versions: [">5.1.0"]
 
   # Infrastructure updates remain ungrouped; no cross-language/ecosystem groups.
   - package-ecosystem: github-actions
