@@ -86,7 +86,7 @@ export function TotpEnrollment({
             required
           />
         </label>
-        <button className="auth-primary" disabled={busy || !setup}>
+        <button type="submit" className="auth-primary" disabled={busy || !setup}>
           {t("auth.confirmTotp")}
         </button>
       </form>

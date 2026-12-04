@@ -1,9 +1,10 @@
 """One-use provisioning grants. Raw tokens exist only at the delivery boundary."""
 
-import hashlib
+import hmac
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -20,7 +21,12 @@ from .models import SetupGrant, User
 
 
 def digest_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+    """Keyed lookup digest for a random 256-bit bearer token, not a password."""
+    return hmac.digest(
+        settings.SECRET_KEY.encode(),
+        b"accounts.setup-grant\x00" + token.encode(),
+        "sha256",
+    ).hex()
 
 
 def issue_grant(user: User, purpose: str) -> str:

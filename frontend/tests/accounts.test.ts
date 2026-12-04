@@ -12,7 +12,10 @@ function transport(status: number, body: unknown) {
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 test("same-origin session restoration validates the generated response", async () => {
   const fetcher = transport(200, {
@@ -74,4 +77,105 @@ test("HTTP failures expose only stable codes, never server exception text", asyn
 test("network failures remain distinct from HTTP and response-contract failures", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network details")));
   await expect(accountApi.session()).rejects.toMatchObject({ kind: "network" });
+});
+
+test.each([
+  [
+    "bootstrap admin login",
+    () => accountApi.login("ADMIN", "fixture"),
+    "POST",
+    { username: "admin", password: "fixture" },
+  ],
+  ["pending challenge", () => accountApi.challenge("123456", true), "POST", { code: "123456" }],
+  ["fresh challenge", () => accountApi.challenge("654321", false), "POST", { code: "654321" }],
+  ["logout", () => accountApi.logout(), "DELETE", undefined],
+  ["password setup", () => accountApi.setupPassword("fixture"), "POST", { password: "fixture" }],
+  ["finish setup", () => accountApi.finish(), "POST", { recovery_codes_saved: true }],
+  ["TOTP setup", () => accountApi.setupTotp(), "GET", undefined],
+  ["TOTP enrollment", () => accountApi.enroll("123456"), "POST", { code: "123456" }],
+  ["recovery codes", () => accountApi.codes(), "GET", undefined],
+  ["regenerate codes", () => accountApi.regenerateCodes(), "POST", undefined],
+  ["reauthentication", () => accountApi.reauthenticate("fixture"), "POST", { password: "fixture" }],
+  [
+    "change password",
+    () => accountApi.changePassword("old", "new"),
+    "POST",
+    { current_password: "old", new_password: "new" },
+  ],
+  ["accounts", () => accountApi.accounts(), "GET", undefined],
+  ["account page", () => accountApi.accounts(25), "GET", undefined],
+  [
+    "create account",
+    () => accountApi.create("person@example.org"),
+    "POST",
+    { email: "person@example.org" },
+  ],
+  ["update account", () => accountApi.update(7, { active: false }), "PATCH", { active: false }],
+  ["delete account", () => accountApi.deleteAccount(7), "DELETE", undefined],
+  ["memberships", () => accountApi.memberships(7, [1, 2]), "PUT", { groups: [1, 2] }],
+  ["recovery", () => accountApi.recovery(7), "POST", undefined],
+  ["technical admin", () => accountApi.technical(7, true), "PUT", { enabled: true }],
+  ["groups", () => accountApi.groups(), "GET", undefined],
+  [
+    "configure group",
+    () =>
+      accountApi.configure({
+        name: "Fixture",
+        roles: [],
+        membership_management: "technical",
+        broad_delegation: false,
+      }),
+    "POST",
+    { name: "Fixture", roles: [], membership_management: "technical", broad_delegation: false },
+  ],
+  ["delete group", () => accountApi.deleteGroup(3), "DELETE", undefined],
+  ["audit", () => accountApi.audit(), "GET", undefined],
+  ["audit page", () => accountApi.audit(25), "GET", undefined],
+] as const)(
+  "%s uses CSRF-protected requests and propagates stable errors",
+  async (_label, operation, method, body) => {
+    const fetcher = transport(403, { code: "forbidden" });
+    await expect(operation()).rejects.toMatchObject({ kind: "http", code: "forbidden" });
+    const request = fetcher.mock.calls[1]![0] as Request;
+    expect(request.method).toBe(method);
+    expect(request.headers.get("X-CSRFToken")).toBe("csrf-fixture");
+    expect(request.credentials).toBe("same-origin");
+    if (body) expect(await request.json()).toEqual(body);
+  },
+);
+
+test.each([
+  [429, {}, "rate_limited", false],
+  [401, {}, "authentication_required", true],
+  [500, {}, "request_failed", false],
+  [401, { code: "reauthentication_required" }, "reauthentication_required", false],
+  [
+    400,
+    { status: 400, errors: [{ code: "incorrect_password", message: "private detail" }] },
+    "incorrect_password",
+    false,
+  ],
+])(
+  "HTTP %i is normalized without leaking response text",
+  async (status, body, code, invalidated) => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    transport(status, body);
+    await expect(accountApi.session()).rejects.toMatchObject({ kind: "http", code });
+    expect(dispatch).toHaveBeenCalledTimes(invalidated ? 1 : 0);
+  },
+);
+
+test.each([
+  [503, {}, "http"],
+  [200, {}, "contract"],
+])("invalid CSRF bootstrap (%i) stops before the operation", async (status, body, kind) => {
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  await expect(accountApi.session()).rejects.toMatchObject({ kind });
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

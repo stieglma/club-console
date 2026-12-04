@@ -109,7 +109,7 @@ export function Administration({
                   <button type="button" disabled={busy} onClick={() => setCreating(false)}>
                     {t("auth.cancel")}
                   </button>
-                  <button className="auth-primary" disabled={busy}>
+                  <button type="submit" className="auth-primary" disabled={busy}>
                     {t("admin.create")}
                   </button>
                 </footer>
@@ -318,7 +318,7 @@ export function Administration({
                   ))}
                 </fieldset>
                 <div className="form-actions">
-                  <button className="auth-primary" disabled={busy}>
+                  <button type="submit" className="auth-primary" disabled={busy}>
                     {t("admin.save")}
                   </button>
                 </div>

@@ -188,7 +188,7 @@ export function Authentication({
                   <input name="code" autoComplete="one-time-code" required maxLength={32} />
                 </label>
               )}
-              <button className="auth-primary" disabled={busy}>
+              <button type="submit" className="auth-primary" disabled={busy}>
                 {t("auth.continue")}
               </button>
             </form>
@@ -320,7 +320,7 @@ export function PersonalSecurity({
             </label>
           )}
           <div className="form-actions">
-            <button className="auth-primary" disabled={busy}>
+            <button type="submit" className="auth-primary" disabled={busy}>
               {t("auth.changePassword")}
             </button>
           </div>

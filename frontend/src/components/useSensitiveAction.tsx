@@ -106,7 +106,7 @@ export function useSensitiveAction(session: SessionResponse) {
           </label>
         )}
         <div className="form-actions">
-          <button className="auth-primary" disabled={busy}>
+          <button type="submit" className="auth-primary" disabled={busy}>
             {t("auth.confirm")}
           </button>
           <button type="button" disabled={busy} onClick={cancel}>

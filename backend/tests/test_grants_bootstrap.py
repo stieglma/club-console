@@ -49,6 +49,26 @@ def policy(settings, tmp_path):
     AccessLock.objects.get_or_create(pk=1)
 
 
+def test_grant_digest_is_keyed_and_domain_separated(settings):
+    import hmac
+
+    token = "synthetic-high-entropy-token-fixture"
+    digest = digest_token(token)
+    assert len(digest) == 64
+    assert digest == digest_token(token)
+    assert digest != digest_token(token + "different")
+    assert (
+        digest
+        != hmac.digest(
+            settings.SECRET_KEY.encode(),
+            b"another-purpose\x00" + token.encode(),
+            "sha256",
+        ).hex()
+    )
+    settings.SECRET_KEY = "synthetic-alternate-signing-key"
+    assert digest != digest_token(token)
+
+
 def user(email="person@example.org", *, technical=False):
     account = User(
         email=email,
