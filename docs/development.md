@@ -55,7 +55,7 @@ In a backend terminal:
 ```sh
 cd backend
 APP_ENV=test varlock run -- uv run --locked python manage.py migrate
-APP_ENV=test varlock run -- uv run --locked uvicorn club_console_backend.asgi:application --reload
+APP_ENV=test AUTH_TOTP_REQUIRED=false varlock run -- uv run --locked uvicorn club_console_backend.asgi:application --reload
 ```
 
 In a frontend terminal:
@@ -65,7 +65,17 @@ cd frontend
 pnpm dev
 ```
 
-Open the URL printed by Vite. Its `/api/` proxy targets Django on port 8000.
+Open the URL printed by Vite. Its `/api/` and `/_allauth/` proxies target Django
+on port 8000. Set `APP_URL` to that frontend origin when delivering development
+setup links; assembled delivery defaults to `http://127.0.0.1:8000`.
+
+ASGI startup initializes the bootstrap account after migrations and logs the path
+of an owner-only setup-link file, not its contents. Open that file locally and
+use its link to set the first password and enroll an authenticator. There are no
+default credentials. Links expire after 24 hours; their exchanged setup sessions
+last 15 minutes. A consumed link cannot be reused, but interrupted setup can
+resume by logging in after setting the password.
+
 After stopping both servers, remove the disposable database:
 
 ```sh
@@ -108,6 +118,52 @@ After changing the schema, regenerate and commit the typed loader:
 
 Backend tests use separate test settings and need PostgreSQL, but no real secrets.
 The database role must be able to create and drop the test database.
+
+### Authentication configuration and recovery
+
+Outside disposable tests, supply a dedicated `AUTH_MFA_ENCRYPTION_KEY`: a Fernet
+key (32 random bytes, URL-safe base64 encoded), independent of the Django signing
+key. Back it up separately from the database. Losing it makes stored TOTP and
+recovery-code material unreadable; operator recovery then requires fresh setup.
+Changing it without re-encrypting existing data is not key rotation.
+
+`AUTH_TOTP_REQUIRED` defaults to `true`. Explicit `false` is allowed only outside
+`APP_ENV=production`: setup offers enrollment or an explicit skip, and users can
+also enroll later under account security. Enrolled accounts still require a TOTP
+or recovery code at login, even in development. Existing registrations are never
+removed by this setting. Production
+requires TOTP, `DJANGO_DEBUG=false`, and an explicit HTTPS `APP_URL`; it uses secure
+HttpOnly session cookies. Login sessions last eight hours, and sensitive changes
+require password and second-factor authentication within five minutes.
+
+The bootstrap link defaults to a private per-instance directory under the system
+temporary directory. `BOOTSTRAP_LINK_FILE` optionally chooses another location;
+its parent must already exist, be owned by the process user, and have mode `0700`.
+The link file has mode `0600`. Temporary files may be removed by the operating
+system: startup never silently rotates an existing grant. If a link expires or
+is lost, use explicit operator recovery with the stable account UUID shown in
+account administration:
+
+```sh
+(cd backend && varlock run -- uv run --locked python manage.py recover_account ACCOUNT_UUID)
+```
+
+Use `recover_account --bootstrap` instead when recovering the designated fallback
+without knowing its UUID. Recovery revokes sessions, passwords, authenticators,
+and recovery codes, audits
+the operation, and writes a replacement link to a private file. It does not
+activate disabled accounts or override bootstrap-disable policy. Deliver links,
+verify identity, and notify affected users securely outside the application;
+there is no SMTP or public signup/forgot-password flow.
+
+Create and finish setting up a personal technical-admin account before setting
+`DISABLE_DEFAULT_ADMIN_ACCOUNT=true` and restarting. The retained bootstrap account
+is identified independently of its editable username. Re-enabling requires a
+configuration change and restart and does not bypass password or TOTP checks.
+The audit screen records administrative changes to accounts, groups, and access
+configuration, not personal login, password-change, or setup history. Administrative
+records have no automatic purge in this version; establish a retention policy
+before using real personal data.
 
 ## Checks
 
@@ -159,7 +215,9 @@ gh actions-lock --verify --fail-on-warning
 ## API contract
 
 Both dependency environments must be installed. No running server, database or
-real secrets are required:
+real secrets are required. The exporter combines Ninja endpoints with the enabled
+browser-only subset of allauth's maintained contract; disabled authentication
+routes are not exported:
 
 ```sh
 (cd frontend && pnpm api:update)

@@ -1,9 +1,14 @@
-.app-shell {
+.app-shell,
+.authentication {
   --shell-accent: #28628b;
   --shell-muted: #5f6e7a;
   --shell-line: #e0e6ec;
   --shell-sidebar: #f7f9fb;
   --shell-active: #e8f0f7;
+  color: #25323d;
+  font-size: 14px;
+}
+.app-shell {
   display: grid;
   grid-template-columns: 276px minmax(0, 1fr);
   min-height: 100dvh;

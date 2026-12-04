@@ -200,6 +200,7 @@ name = "club-console-backend"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "django" },
     { name = "django-allauth", extra = ["headless", "mfa", "socialaccount"] },
     { name = "django-ninja" },
@@ -224,6 +225,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = "==50.0.2" },
     { name = "django", specifier = ">=5.2.19,<5.3" },
     { name = "django-allauth", extras = ["headless", "mfa", "socialaccount"], specifier = "==65.22.1" },
     { name = "django-ninja", specifier = "==1.8.0" },

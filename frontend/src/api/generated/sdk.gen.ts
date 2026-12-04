@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CsrfBootstrapData, CsrfBootstrapResponses, ExampleEchoData, ExampleEchoErrors, ExampleEchoResponses } from './types.gen';
+import type { ClubConsoleBackendAccountsApiAccountsData, ClubConsoleBackendAccountsApiAccountsErrors, ClubConsoleBackendAccountsApiAccountsResponses, ClubConsoleBackendAccountsApiAuditData, ClubConsoleBackendAccountsApiAuditErrors, ClubConsoleBackendAccountsApiAuditResponses, ClubConsoleBackendAccountsApiAuthenticatorResetData, ClubConsoleBackendAccountsApiAuthenticatorResetErrors, ClubConsoleBackendAccountsApiAuthenticatorResetResponses, ClubConsoleBackendAccountsApiConfigureGroupData, ClubConsoleBackendAccountsApiConfigureGroupErrors, ClubConsoleBackendAccountsApiConfigureGroupResponses, ClubConsoleBackendAccountsApiCreateAccountData, ClubConsoleBackendAccountsApiCreateAccountErrors, ClubConsoleBackendAccountsApiCreateAccountResponses, ClubConsoleBackendAccountsApiDeleteAccountData, ClubConsoleBackendAccountsApiDeleteAccountErrors, ClubConsoleBackendAccountsApiDeleteAccountResponses, ClubConsoleBackendAccountsApiDeleteGroupData, ClubConsoleBackendAccountsApiDeleteGroupErrors, ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiExchangeData, ClubConsoleBackendAccountsApiExchangeErrors, ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiFinishData, ClubConsoleBackendAccountsApiFinishErrors, ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiGroupsData, ClubConsoleBackendAccountsApiGroupsErrors, ClubConsoleBackendAccountsApiGroupsResponses, ClubConsoleBackendAccountsApiMembershipsData, ClubConsoleBackendAccountsApiMembershipsErrors, ClubConsoleBackendAccountsApiMembershipsResponses, ClubConsoleBackendAccountsApiPasswordRecoveryData, ClubConsoleBackendAccountsApiPasswordRecoveryErrors, ClubConsoleBackendAccountsApiPasswordRecoveryResponses, ClubConsoleBackendAccountsApiSessionData, ClubConsoleBackendAccountsApiSessionErrors, ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSetupPasswordData, ClubConsoleBackendAccountsApiSetupPasswordErrors, ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupTotpData, ClubConsoleBackendAccountsApiSetupTotpErrors, ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiTechnicalAdminData, ClubConsoleBackendAccountsApiTechnicalAdminErrors, ClubConsoleBackendAccountsApiTechnicalAdminResponses, ClubConsoleBackendAccountsApiUpdateAccountData, ClubConsoleBackendAccountsApiUpdateAccountErrors, ClubConsoleBackendAccountsApiUpdateAccountResponses, CsrfBootstrapData, CsrfBootstrapResponses, DeleteAllauthBrowserV1AuthSessionData, DeleteAllauthBrowserV1AuthSessionErrors, ExampleEchoData, ExampleEchoErrors, ExampleEchoResponses, GetAllauthBrowserV1AccountAuthenticatorsData, GetAllauthBrowserV1AccountAuthenticatorsErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses, GetAllauthBrowserV1AccountAuthenticatorsResponses, GetAllauthBrowserV1AccountAuthenticatorsTotpData, GetAllauthBrowserV1AccountAuthenticatorsTotpErrors, GetAllauthBrowserV1AccountAuthenticatorsTotpResponses, GetAllauthBrowserV1AuthSessionData, GetAllauthBrowserV1AuthSessionErrors, GetAllauthBrowserV1AuthSessionResponses, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpData, PostAllauthBrowserV1AccountAuthenticatorsTotpErrors, PostAllauthBrowserV1AccountAuthenticatorsTotpResponses, PostAllauthBrowserV1AccountPasswordChangeData, PostAllauthBrowserV1AccountPasswordChangeErrors, PostAllauthBrowserV1Auth2FaAuthenticateData, PostAllauthBrowserV1Auth2FaAuthenticateErrors, PostAllauthBrowserV1Auth2FaAuthenticateResponses, PostAllauthBrowserV1Auth2FaReauthenticateData, PostAllauthBrowserV1Auth2FaReauthenticateErrors, PostAllauthBrowserV1Auth2FaReauthenticateResponses, PostAllauthBrowserV1AuthLoginData, PostAllauthBrowserV1AuthLoginErrors, PostAllauthBrowserV1AuthLoginResponses, PostAllauthBrowserV1AuthReauthenticateData, PostAllauthBrowserV1AuthReauthenticateErrors, PostAllauthBrowserV1AuthReauthenticateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,299 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * List authenticators
+ */
+export const getAllauthBrowserV1AccountAuthenticators = <ThrowOnError extends boolean = false>(options?: Options<GetAllauthBrowserV1AccountAuthenticatorsData, ThrowOnError>): RequestResult<GetAllauthBrowserV1AccountAuthenticatorsResponses, GetAllauthBrowserV1AccountAuthenticatorsErrors, ThrowOnError> => (options?.client ?? client).get<GetAllauthBrowserV1AccountAuthenticatorsResponses, GetAllauthBrowserV1AccountAuthenticatorsErrors, ThrowOnError>({ url: '/_allauth/browser/v1/account/authenticators', ...options });
+
+/**
+ * List recovery codes
+ *
+ * List recovery codes.
+ *
+ */
+export const getAllauthBrowserV1AccountAuthenticatorsRecoveryCodes = <ThrowOnError extends boolean = false>(options?: Options<GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, ThrowOnError>): RequestResult<GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, ThrowOnError> => (options?.client ?? client).get<GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses, GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, ThrowOnError>({ url: '/_allauth/browser/v1/account/authenticators/recovery-codes', ...options });
+
+/**
+ * Regenerate recovery codes
+ */
+export const postAllauthBrowserV1AccountAuthenticatorsRecoveryCodes = <ThrowOnError extends boolean = false>(options?: Options<PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData, ThrowOnError>): RequestResult<unknown, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, ThrowOnError> => (options?.client ?? client).post<unknown, PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors, ThrowOnError>({ url: '/_allauth/browser/v1/account/authenticators/recovery-codes', ...options });
+
+/**
+ * TOTP authenticator status
+ *
+ * Retrieve the information about the current TOTP authenticator, if any.
+ *
+ */
+export const getAllauthBrowserV1AccountAuthenticatorsTotp = <ThrowOnError extends boolean = false>(options?: Options<GetAllauthBrowserV1AccountAuthenticatorsTotpData, ThrowOnError>): RequestResult<GetAllauthBrowserV1AccountAuthenticatorsTotpResponses, GetAllauthBrowserV1AccountAuthenticatorsTotpErrors, ThrowOnError> => (options?.client ?? client).get<GetAllauthBrowserV1AccountAuthenticatorsTotpResponses, GetAllauthBrowserV1AccountAuthenticatorsTotpErrors, ThrowOnError>({ url: '/_allauth/browser/v1/account/authenticators/totp', ...options });
+
+/**
+ * Activate TOTP
+ *
+ * The code should be provided from the consuming TOTP authenticator
+ * application which was generated using the TOTP authenticator secret
+ * retrieved from the TOTP authenticator status endpoint.
+ *
+ */
+export const postAllauthBrowserV1AccountAuthenticatorsTotp = <ThrowOnError extends boolean = false>(options?: Options<PostAllauthBrowserV1AccountAuthenticatorsTotpData, ThrowOnError>): RequestResult<PostAllauthBrowserV1AccountAuthenticatorsTotpResponses, PostAllauthBrowserV1AccountAuthenticatorsTotpErrors, ThrowOnError> => (options?.client ?? client).post<PostAllauthBrowserV1AccountAuthenticatorsTotpResponses, PostAllauthBrowserV1AccountAuthenticatorsTotpErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/account/authenticators/totp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Change password
+ *
+ * In order to change the password of an account, the current and new
+ * password must be provider.  However, accounts that were created by
+ * signing up using a third-party provider do not have a password set. In
+ * that case, the current password is not required.
+ *
+ */
+export const postAllauthBrowserV1AccountPasswordChange = <ThrowOnError extends boolean = false>(options?: Options<PostAllauthBrowserV1AccountPasswordChangeData, ThrowOnError>): RequestResult<unknown, PostAllauthBrowserV1AccountPasswordChangeErrors, ThrowOnError> => (options?.client ?? client).post<unknown, PostAllauthBrowserV1AccountPasswordChangeErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/account/password/change',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Two-factor authentication
+ *
+ * If, during authentication,  a response with status 401 is encountered where one of the pending
+ * flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
+ * be completed.
+ *
+ */
+export const postAllauthBrowserV1Auth2FaAuthenticate = <ThrowOnError extends boolean = false>(options: Options<PostAllauthBrowserV1Auth2FaAuthenticateData, ThrowOnError>): RequestResult<PostAllauthBrowserV1Auth2FaAuthenticateResponses, PostAllauthBrowserV1Auth2FaAuthenticateErrors, ThrowOnError> => (options.client ?? client).post<PostAllauthBrowserV1Auth2FaAuthenticateResponses, PostAllauthBrowserV1Auth2FaAuthenticateErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/auth/2fa/authenticate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reauthenticate using 2FA
+ *
+ * In order to safeguard the account, some actions require the user to be
+ * recently authenticated.  If you try to perform such an action without
+ * having been recently authenticated, a `401` status is returned, listing
+ * flows that can be performed to reauthenticate. One such flow is the flow
+ * with ID `mfa_reauthenticate`, which allows for the user to input an
+ * authenticator code (e.g. TOTP or recovery code). This is the endpoint
+ * related towards that flow.
+ *
+ */
+export const postAllauthBrowserV1Auth2FaReauthenticate = <ThrowOnError extends boolean = false>(options: Options<PostAllauthBrowserV1Auth2FaReauthenticateData, ThrowOnError>): RequestResult<PostAllauthBrowserV1Auth2FaReauthenticateResponses, PostAllauthBrowserV1Auth2FaReauthenticateErrors, ThrowOnError> => (options.client ?? client).post<PostAllauthBrowserV1Auth2FaReauthenticateResponses, PostAllauthBrowserV1Auth2FaReauthenticateErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/auth/2fa/reauthenticate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Login
+ *
+ * Login using a username-password or email-password combination.
+ *
+ */
+export const postAllauthBrowserV1AuthLogin = <ThrowOnError extends boolean = false>(options: Options<PostAllauthBrowserV1AuthLoginData, ThrowOnError>): RequestResult<PostAllauthBrowserV1AuthLoginResponses, PostAllauthBrowserV1AuthLoginErrors, ThrowOnError> => (options.client ?? client).post<PostAllauthBrowserV1AuthLoginResponses, PostAllauthBrowserV1AuthLoginErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reauthenticate
+ *
+ * In order to safeguard the account, some actions require the user to be
+ * recently authenticated.  If you try to perform such an action without
+ * having been recently authenticated, a `401` status is returned, listing
+ * flows that can be performed to reauthenticate. One such flow is the flow
+ * with ID `reauthenticate`, which allows for the user to input the
+ * password. This is the endpoint related towards that flow.
+ *
+ */
+export const postAllauthBrowserV1AuthReauthenticate = <ThrowOnError extends boolean = false>(options: Options<PostAllauthBrowserV1AuthReauthenticateData, ThrowOnError>): RequestResult<PostAllauthBrowserV1AuthReauthenticateResponses, PostAllauthBrowserV1AuthReauthenticateErrors, ThrowOnError> => (options.client ?? client).post<PostAllauthBrowserV1AuthReauthenticateResponses, PostAllauthBrowserV1AuthReauthenticateErrors, ThrowOnError>({
+    url: '/_allauth/browser/v1/auth/reauthenticate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Logout
+ *
+ * Logs out the user from the current session.
+ *
+ */
+export const deleteAllauthBrowserV1AuthSession = <ThrowOnError extends boolean = false>(options?: Options<DeleteAllauthBrowserV1AuthSessionData, ThrowOnError>): RequestResult<unknown, DeleteAllauthBrowserV1AuthSessionErrors, ThrowOnError> => (options?.client ?? client).delete<unknown, DeleteAllauthBrowserV1AuthSessionErrors, ThrowOnError>({ url: '/_allauth/browser/v1/auth/session', ...options });
+
+/**
+ * Get authentication status
+ *
+ *
+ * Retrieve information about the authentication status for the current
+ * session.
+ *
+ */
+export const getAllauthBrowserV1AuthSession = <ThrowOnError extends boolean = false>(options?: Options<GetAllauthBrowserV1AuthSessionData, ThrowOnError>): RequestResult<GetAllauthBrowserV1AuthSessionResponses, GetAllauthBrowserV1AuthSessionErrors, ThrowOnError> => (options?.client ?? client).get<GetAllauthBrowserV1AuthSessionResponses, GetAllauthBrowserV1AuthSessionErrors, ThrowOnError>({ url: '/_allauth/browser/v1/auth/session', ...options });
+
+/**
+ * Accounts
+ */
+export const clubConsoleBackendAccountsApiAccounts = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiAccountsData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiAccountsResponses, ClubConsoleBackendAccountsApiAccountsErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiAccountsResponses, ClubConsoleBackendAccountsApiAccountsErrors, ThrowOnError>({ url: '/api/administration/accounts', ...options });
+
+/**
+ * Create Account
+ */
+export const clubConsoleBackendAccountsApiCreateAccount = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiCreateAccountData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiCreateAccountResponses, ClubConsoleBackendAccountsApiCreateAccountErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiCreateAccountResponses, ClubConsoleBackendAccountsApiCreateAccountErrors, ThrowOnError>({
+    url: '/api/administration/accounts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Account
+ */
+export const clubConsoleBackendAccountsApiDeleteAccount = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiDeleteAccountData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiDeleteAccountResponses, ClubConsoleBackendAccountsApiDeleteAccountErrors, ThrowOnError> => (options.client ?? client).delete<ClubConsoleBackendAccountsApiDeleteAccountResponses, ClubConsoleBackendAccountsApiDeleteAccountErrors, ThrowOnError>({ url: '/api/administration/accounts/{account_id}', ...options });
+
+/**
+ * Update Account
+ */
+export const clubConsoleBackendAccountsApiUpdateAccount = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiUpdateAccountData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiUpdateAccountResponses, ClubConsoleBackendAccountsApiUpdateAccountErrors, ThrowOnError> => (options.client ?? client).patch<ClubConsoleBackendAccountsApiUpdateAccountResponses, ClubConsoleBackendAccountsApiUpdateAccountErrors, ThrowOnError>({
+    url: '/api/administration/accounts/{account_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Authenticator Reset
+ */
+export const clubConsoleBackendAccountsApiAuthenticatorReset = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiAuthenticatorResetData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiAuthenticatorResetResponses, ClubConsoleBackendAccountsApiAuthenticatorResetErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiAuthenticatorResetResponses, ClubConsoleBackendAccountsApiAuthenticatorResetErrors, ThrowOnError>({ url: '/api/administration/accounts/{account_id}/authenticator-reset', ...options });
+
+/**
+ * Memberships
+ */
+export const clubConsoleBackendAccountsApiMemberships = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiMembershipsData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiMembershipsResponses, ClubConsoleBackendAccountsApiMembershipsErrors, ThrowOnError> => (options.client ?? client).put<ClubConsoleBackendAccountsApiMembershipsResponses, ClubConsoleBackendAccountsApiMembershipsErrors, ThrowOnError>({
+    url: '/api/administration/accounts/{account_id}/groups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Password Recovery
+ */
+export const clubConsoleBackendAccountsApiPasswordRecovery = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiPasswordRecoveryData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiPasswordRecoveryResponses, ClubConsoleBackendAccountsApiPasswordRecoveryErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiPasswordRecoveryResponses, ClubConsoleBackendAccountsApiPasswordRecoveryErrors, ThrowOnError>({ url: '/api/administration/accounts/{account_id}/password-recovery', ...options });
+
+/**
+ * Technical Admin
+ */
+export const clubConsoleBackendAccountsApiTechnicalAdmin = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiTechnicalAdminData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiTechnicalAdminResponses, ClubConsoleBackendAccountsApiTechnicalAdminErrors, ThrowOnError> => (options.client ?? client).put<ClubConsoleBackendAccountsApiTechnicalAdminResponses, ClubConsoleBackendAccountsApiTechnicalAdminErrors, ThrowOnError>({
+    url: '/api/administration/accounts/{account_id}/technical-admin',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Audit
+ */
+export const clubConsoleBackendAccountsApiAudit = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiAuditData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiAuditResponses, ClubConsoleBackendAccountsApiAuditErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiAuditResponses, ClubConsoleBackendAccountsApiAuditErrors, ThrowOnError>({ url: '/api/administration/audit', ...options });
+
+/**
+ * Groups
+ */
+export const clubConsoleBackendAccountsApiGroups = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiGroupsData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiGroupsResponses, ClubConsoleBackendAccountsApiGroupsErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiGroupsResponses, ClubConsoleBackendAccountsApiGroupsErrors, ThrowOnError>({ url: '/api/administration/groups', ...options });
+
+/**
+ * Configure Group
+ */
+export const clubConsoleBackendAccountsApiConfigureGroup = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiConfigureGroupData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiConfigureGroupResponses, ClubConsoleBackendAccountsApiConfigureGroupErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiConfigureGroupResponses, ClubConsoleBackendAccountsApiConfigureGroupErrors, ThrowOnError>({
+    url: '/api/administration/groups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Group
+ */
+export const clubConsoleBackendAccountsApiDeleteGroup = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiDeleteGroupData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiDeleteGroupErrors, ThrowOnError> => (options.client ?? client).delete<ClubConsoleBackendAccountsApiDeleteGroupResponses, ClubConsoleBackendAccountsApiDeleteGroupErrors, ThrowOnError>({ url: '/api/administration/groups/{group_id}', ...options });
+
+/**
+ * Exchange
+ */
+export const clubConsoleBackendAccountsApiExchange = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiExchangeData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiExchangeErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiExchangeResponses, ClubConsoleBackendAccountsApiExchangeErrors, ThrowOnError>({
+    url: '/api/auth/exchange',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Session
+ */
+export const clubConsoleBackendAccountsApiSession = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiSessionData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSessionErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiSessionResponses, ClubConsoleBackendAccountsApiSessionErrors, ThrowOnError>({ url: '/api/auth/session', ...options });
+
+/**
+ * Finish
+ */
+export const clubConsoleBackendAccountsApiFinish = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiFinishData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiFinishErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiFinishResponses, ClubConsoleBackendAccountsApiFinishErrors, ThrowOnError>({
+    url: '/api/auth/setup/finish',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Setup Password
+ */
+export const clubConsoleBackendAccountsApiSetupPassword = <ThrowOnError extends boolean = false>(options: Options<ClubConsoleBackendAccountsApiSetupPasswordData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupPasswordErrors, ThrowOnError> => (options.client ?? client).post<ClubConsoleBackendAccountsApiSetupPasswordResponses, ClubConsoleBackendAccountsApiSetupPasswordErrors, ThrowOnError>({
+    url: '/api/auth/setup/password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Setup Totp
+ */
+export const clubConsoleBackendAccountsApiSetupTotp = <ThrowOnError extends boolean = false>(options?: Options<ClubConsoleBackendAccountsApiSetupTotpData, ThrowOnError>): RequestResult<ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiSetupTotpErrors, ThrowOnError> => (options?.client ?? client).get<ClubConsoleBackendAccountsApiSetupTotpResponses, ClubConsoleBackendAccountsApiSetupTotpErrors, ThrowOnError>({ url: '/api/auth/setup/totp', ...options });
 
 /**
  * Csrf Bootstrap

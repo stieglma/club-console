@@ -62,8 +62,9 @@ def test_csrf_bootstrap_sets_cookie_without_authentication() -> None:
     assert client.cookies["csrftoken"]
     assert "no-store" in response["Cache-Control"]
     assert "sessionid" not in client.cookies
-    # allauth is installed but its routes/authentication flows are not enabled.
-    assert client.get("/_allauth/browser/v1/auth/session").status_code == 404
+    # Only the constrained browser flow is exposed; anonymous sessions are 401.
+    assert client.get("/_allauth/browser/v1/auth/session").status_code == 401
+    assert client.get("/_allauth/browser/v1/auth/signup").status_code == 404
     assert client.get("/accounts/login/").status_code == 404
 
 
@@ -109,5 +110,7 @@ def test_custom_user_uses_postgresql() -> None:
     from django.db import connection
 
     assert connection.vendor == "postgresql"
-    user = get_user_model().objects.create_user(username="scaffold-test")
+    user = get_user_model().objects.create_user(
+        username="scaffold-test", email="scaffold@example.org"
+    )
     assert get_user_model().objects.get(pk=user.pk).username == "scaffold-test"

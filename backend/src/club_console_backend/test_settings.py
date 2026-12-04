@@ -24,3 +24,9 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 FRONTEND_ENABLED = False
+AUTH_TOTP_REQUIRED = True
+DISABLE_DEFAULT_ADMIN_ACCOUNT = False
+APP_URL = "http://testserver"
+BOOTSTRAP_LINK_FILE = ""
+AUTH_MFA_ENCRYPTION_KEY = "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+PRODUCTION = False

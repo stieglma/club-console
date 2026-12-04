@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 test("Navigation, icon-only sidebar and browser history keep the correct page selected", async ({
   page,
 }) => {
-  await test.step("Given the member landing page", async () => {
+  await test.step("Given the neutral authenticated landing page", async () => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Mitglieder", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Übersicht", exact: true }),
     ).toBeVisible();
   });
   await test.step("When a visitor navigates with both sidebar states", async () => {
@@ -41,6 +41,7 @@ test("Navigation, icon-only sidebar and browser history keep the correct page se
 test("Keyboard users can skip navigation and operate expandable groups", async ({ page }) => {
   await test.step("Given a keyboard user opens the application", async () => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Übersicht", exact: true })).toBeVisible();
   });
   await test.step("When they skip navigation and expand settings", async () => {
     await page.keyboard.press("Tab");
@@ -111,11 +112,11 @@ test("Unknown routes show a recovery link instead of pretending to be implemente
     ).toBeVisible();
   });
   await test.step("When the visitor follows the recovery link", async () => {
-    await page.getByRole("link", { name: "Zur Mitgliederseite" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Übersicht" }).click();
   });
-  await test.step("Then the member landing page is available", async () => {
+  await test.step("Then the neutral landing page is available", async () => {
     await expect(
-      page.getByRole("heading", { level: 1, name: "Mitglieder", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Übersicht", exact: true }),
     ).toBeVisible();
   });
 });

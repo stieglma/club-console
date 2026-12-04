@@ -3,10 +3,135 @@
 import * as z from 'zod';
 
 /**
+ * AccountResponse
+ */
+export const zAccountResponse = z.object({
+    bootstrap: z.boolean(),
+    email: z.string(),
+    groups: z.array(z.int()),
+    id: z.int(),
+    identity: z.string(),
+    state: z.string(),
+    technical_admin: z.boolean()
+});
+
+/**
+ * AccountPage
+ */
+export const zAccountPage = z.object({
+    count: z.int(),
+    items: z.array(zAccountResponse)
+});
+
+/**
+ * ApplicationError
+ */
+export const zApplicationError = z.object({
+    code: z.string()
+});
+
+/**
+ * AuditResponse
+ */
+export const zAuditResponse = z.object({
+    action: z.string(),
+    actor_id: z.int().nullable(),
+    actor_label: z.string().nullable(),
+    details: z.record(z.string(), z.unknown()),
+    id: z.int(),
+    occurred_at: z.iso.datetime(),
+    target_id: z.int().nullable(),
+    target_label: z.string().nullable()
+});
+
+/**
+ * AuditPage
+ */
+export const zAuditPage = z.object({
+    count: z.int(),
+    items: z.array(zAuditResponse)
+});
+
+/**
+ * An authenticator code.
+ *
+ */
+export const zAuthenticatorCode = z.string();
+
+/**
+ * Authenticator ID.
+ *
+ */
+export const zAuthenticatorId = z.int();
+
+/**
+ * The type of authenticator.
+ *
+ */
+export const zAuthenticatorType = z.enum([
+    'recovery_codes',
+    'totp',
+    'webauthn'
+]);
+
+export const zBaseAuthenticationMeta = z.object({
+    access_token: z.string().optional(),
+    session_token: z.string().optional()
+});
+
+export const zAuthenticatedMeta = zBaseAuthenticationMeta.and(z.object({
+    is_authenticated: z.literal(true)
+}));
+
+export const zAuthenticationMeta = zBaseAuthenticationMeta.and(z.object({
+    is_authenticated: z.boolean()
+}));
+
+export const zConflictResponse = z.object({
+    status: z.literal(409)
+});
+
+/**
+ * CreateAccountInput
+ */
+export const zCreateAccountInput = z.object({
+    email: z.string().min(3).max(254)
+});
+
+/**
+ * CreatedAccountResponse
+ */
+export const zCreatedAccountResponse = z.object({
+    bootstrap: z.boolean(),
+    email: z.string(),
+    groups: z.array(z.int()),
+    id: z.int(),
+    identity: z.string(),
+    setup_link: z.string(),
+    state: z.string(),
+    technical_admin: z.boolean()
+});
+
+/**
  * CsrfResponse
  */
 export const zCsrfResponse = z.object({
     token: z.string()
+});
+
+/**
+ * The email address.
+ *
+ */
+export const zEmail = z.string();
+
+export const zErrorResponse = z.object({
+    errors: z.array(z.object({
+        code: z.string(),
+        message: z.string(),
+        param: z.string().optional()
+    })).optional(),
+    status: z.literal(400).optional()
 });
 
 /**
@@ -25,6 +150,363 @@ export const zExampleResponse = z.object({
 });
 
 /**
+ * FinishInput
+ */
+export const zFinishInput = z.object({
+    recovery_codes_saved: z.boolean().optional().default(false)
+});
+
+export const zForbiddenResponse = z.object({
+    status: z.literal(403)
+});
+
+/**
+ * GroupInput
+ */
+export const zGroupInput = z.object({
+    broad_delegation: z.boolean().optional().default(false),
+    id: z.int().nullish(),
+    membership_management: z.string(),
+    name: z.string().min(1).max(150),
+    roles: z.array(z.string()).max(100)
+});
+
+/**
+ * GroupResponse
+ */
+export const zGroupResponse = z.object({
+    broad_delegation: z.boolean(),
+    id: z.int(),
+    membership_management: z.string(),
+    name: z.string(),
+    roles: z.array(z.string())
+});
+
+export const zHeadlessTotpSetupInfo = z.object({
+    meta: z.object({
+        secret: z.string(),
+        totp_url: z.string()
+    }),
+    status: z.literal(404)
+});
+
+/**
+ * LinkResponse
+ */
+export const zLinkResponse = z.object({
+    expires_in_hours: z.int().optional().default(24),
+    link: z.string(),
+    notification_required: z.boolean().optional().default(true)
+});
+
+export const zMfaAuthenticate = z.object({
+    code: zAuthenticatorCode
+});
+
+/**
+ * MembershipInput
+ */
+export const zMembershipInput = z.object({
+    groups: z.array(z.int()).max(100)
+});
+
+/**
+ * The password.
+ *
+ */
+export const zPassword = z.string();
+
+/**
+ * PasswordInput
+ */
+export const zPasswordInput = z.object({
+    password: z.string().min(1).max(1024)
+});
+
+/**
+ * The phone number.
+ *
+ */
+export const zPhone = z.string();
+
+export const zProvider = z.object({
+    client_id: z.string().optional(),
+    flows: z.array(z.enum(['provider_redirect', 'provider_token'])),
+    id: z.string(),
+    name: z.string(),
+    openid_configuration_url: z.string().optional()
+});
+
+/**
+ * The provider specific account ID.
+ *
+ */
+export const zProviderAccountId = z.string();
+
+/**
+ * The provider ID.
+ *
+ */
+export const zProviderId = z.string();
+
+export const zReauthenticate = z.object({
+    password: zPassword
+});
+
+export const zReauthenticationCodeRecipient = z.union([
+    z.object({
+        email: zEmail
+    }),
+    z.object({
+        phone: zPhone
+    })
+]);
+
+export const zFlow = z.object({
+    id: z.enum([
+        'login',
+        'login_by_code',
+        'mfa_authenticate',
+        'mfa_reauthenticate',
+        'provider_redirect',
+        'provider_signup',
+        'provider_token',
+        'reauthenticate',
+        'reauthenticate_by_code',
+        'signup',
+        'verify_email',
+        'verify_phone'
+    ]),
+    is_pending: z.literal(true).optional(),
+    provider: zProvider.optional(),
+    recipients: z.array(zReauthenticationCodeRecipient).optional(),
+    types: z.array(zAuthenticatorType).optional()
+});
+
+/**
+ * An authentication related response.
+ *
+ */
+export const zAuthenticationResponse = z.object({
+    data: z.object({
+        flows: z.array(zFlow)
+    }),
+    meta: zAuthenticationMeta,
+    status: z.literal(401)
+});
+
+/**
+ * RoleResponse
+ */
+export const zRoleResponse = z.object({
+    id: z.string(),
+    permissions: z.array(z.string())
+});
+
+/**
+ * GroupList
+ */
+export const zGroupList = z.object({
+    groups: z.array(zGroupResponse),
+    roles: z.array(zRoleResponse)
+});
+
+export const zSecurityNotice = z.enum([
+    'password_recovery',
+    'authenticator_reset',
+    'operator_recovery'
+]);
+
+/**
+ * The session is expired or invalid.
+ *
+ */
+export const zSessionGoneResponse = z.object({
+    data: z.record(z.string(), z.unknown()),
+    meta: zAuthenticationMeta,
+    status: z.literal(410)
+});
+
+/**
+ * SessionResponse
+ */
+export const zSessionResponse = z.object({
+    admitted: z.boolean().optional().default(false),
+    authenticated: z.boolean(),
+    email: z.string().optional().default(''),
+    notice: zSecurityNotice.nullish(),
+    permissions: z.array(z.string()).optional(),
+    step: z.string(),
+    technical_admin: z.boolean().optional().default(false),
+    totp_enrolled: z.boolean().optional().default(false),
+    totp_required: z.boolean().optional().default(true)
+});
+
+export const zStatusOk = z.literal(200);
+
+/**
+ * SuccessResponse
+ */
+export const zSuccessResponse = z.object({
+    success: z.boolean().optional().default(true)
+});
+
+/**
+ * TechnicalInput
+ */
+export const zTechnicalInput = z.object({
+    enabled: z.boolean()
+});
+
+/**
+ * An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)
+ *
+ */
+export const zTimestamp = z.number();
+
+export const zOptionalTimestamp = zTimestamp.nullable();
+
+export const zBaseAuthenticator = z.object({
+    created_at: zTimestamp,
+    last_used_at: zOptionalTimestamp
+});
+
+export const zRecoveryCodesAuthenticator = zBaseAuthenticator.and(z.object({
+    total_code_count: z.int(),
+    type: z.enum(['recovery_codes']),
+    unused_code_count: z.int()
+}));
+
+export const zSensitiveRecoveryCodesAuthenticator = zRecoveryCodesAuthenticator.and(z.object({
+    unused_codes: z.array(zAuthenticatorCode)
+}));
+
+export const zTotpAuthenticator = zBaseAuthenticator.and(z.object({
+    type: z.enum(['totp'])
+}));
+
+/**
+ * TokenInput
+ */
+export const zTokenInput = z.object({
+    token: z.string().min(32).max(128)
+});
+
+/**
+ * TotpSetupResponse
+ */
+export const zTotpSetupResponse = z.object({
+    qr_code: z.string(),
+    secret: z.string()
+});
+
+/**
+ * UpdateAccountInput
+ */
+export const zUpdateAccountInput = z.object({
+    active: z.boolean().nullish(),
+    email: z.string().max(254).nullish()
+});
+
+export const zUser = z.object({
+    display: z.string(),
+    email: z.string().optional(),
+    has_usable_password: z.boolean(),
+    id: z.int().optional(),
+    username: z.string()
+});
+
+/**
+ * The username.
+ *
+ */
+export const zUsername = z.string();
+
+export const zAuthenticationMethod = z.union([
+    z.object({
+        at: zTimestamp,
+        email: zEmail.optional(),
+        method: z.enum(['password']),
+        username: zUsername.optional()
+    }),
+    z.object({
+        at: zTimestamp,
+        email: zEmail,
+        method: z.enum(['password_reset'])
+    }),
+    z.object({
+        at: zTimestamp,
+        email: zEmail,
+        method: z.enum(['code']),
+        reauthenticated: z.literal(true).optional()
+    }),
+    z.object({
+        at: zTimestamp,
+        method: z.enum(['code']),
+        phone: zPhone,
+        reauthenticated: z.literal(true).optional()
+    }),
+    z.object({
+        at: zTimestamp,
+        method: z.enum(['password']),
+        reauthenticated: z.literal(true)
+    }),
+    z.object({
+        at: zTimestamp,
+        method: z.enum(['socialaccount']),
+        provider: zProviderId,
+        uid: zProviderAccountId
+    }),
+    z.object({
+        at: zTimestamp,
+        method: z.enum(['mfa']),
+        reauthenticated: z.boolean().optional(),
+        type: zAuthenticatorType
+    })
+]);
+
+export const zAuthenticated = z.object({
+    methods: z.array(zAuthenticationMethod),
+    user: zUser
+});
+
+export const zAuthenticatedResponse = z.object({
+    data: zAuthenticated,
+    meta: zAuthenticationMeta,
+    status: zStatusOk
+});
+
+export const zLogin = z.object({
+    password: zPassword
+}).and(z.union([
+    z.object({
+        username: zUsername
+    }),
+    z.object({
+        email: zEmail
+    }),
+    z.object({
+        phone: zPhone
+    })
+]));
+
+export const zReauthenticationRequired = z.object({
+    flows: z.array(zFlow),
+    methods: z.array(zAuthenticationMethod),
+    user: zUser
+});
+
+/**
+ * A response indicating reauthentication is required.
+ *
+ */
+export const zReauthenticationResponse = z.object({
+    data: zReauthenticationRequired,
+    meta: zAuthenticatedMeta,
+    status: z.literal(401)
+});
+
+/**
  * ValidationDetail
  */
 export const zValidationDetail = z.object({
@@ -40,6 +522,268 @@ export const zValidationDetail = z.object({
 export const zValidationResponse = z.object({
     detail: z.array(zValidationDetail)
 });
+
+export const zWebAuthnAuthenticator = zBaseAuthenticator.and(z.object({
+    id: zAuthenticatorId,
+    is_passwordless: z.boolean().optional(),
+    name: z.string(),
+    type: z.enum(['webauthn'])
+}));
+
+export const zAuthenticatorList = z.array(z.union([
+    zTotpAuthenticator,
+    zRecoveryCodesAuthenticator,
+    zWebAuthnAuthenticator
+]));
+
+export const zChangePassword = z.object({
+    current_password: zPassword.optional(),
+    new_password: z.string()
+});
+
+/**
+ * Login.
+ */
+export const zLogin2 = zLogin;
+
+export const zMfaAuthenticate2 = zMfaAuthenticate;
+
+/**
+ * Reauthenticate.
+ */
+export const zReauthenticate2 = zReauthenticate;
+
+export const zSetupTotp = z.object({
+    code: zAuthenticatorCode
+});
+
+/**
+ * List of authenticators.
+ *
+ */
+export const zGetAllauthBrowserV1AccountAuthenticatorsResponse = z.object({
+    data: zAuthenticatorList,
+    status: zStatusOk
+});
+
+/**
+ * Information on the recovery codes.
+ *
+ */
+export const zGetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponse = z.object({
+    data: zSensitiveRecoveryCodesAuthenticator,
+    status: zStatusOk
+});
+
+/**
+ * Information on the TOTP authenticator.
+ *
+ */
+export const zGetAllauthBrowserV1AccountAuthenticatorsTotpResponse = z.object({
+    data: zTotpAuthenticator,
+    meta: z.object({
+        recovery_codes_generated: z.boolean().optional()
+    }).optional(),
+    status: zStatusOk
+});
+
+export const zPostAllauthBrowserV1AccountAuthenticatorsTotpBody = zSetupTotp;
+
+/**
+ * Information on the TOTP authenticator.
+ *
+ */
+export const zPostAllauthBrowserV1AccountAuthenticatorsTotpResponse = z.object({
+    data: zTotpAuthenticator,
+    meta: z.object({
+        recovery_codes_generated: z.boolean().optional()
+    }).optional(),
+    status: zStatusOk
+});
+
+export const zPostAllauthBrowserV1AccountPasswordChangeBody = zChangePassword;
+
+export const zPostAllauthBrowserV1Auth2FaAuthenticateBody = zMfaAuthenticate2;
+
+/**
+ * Authenticated by password and 2FA.
+ *
+ */
+export const zPostAllauthBrowserV1Auth2FaAuthenticateResponse = zAuthenticatedResponse;
+
+export const zPostAllauthBrowserV1Auth2FaReauthenticateBody = zMfaAuthenticate2;
+
+/**
+ * Authenticated by password and 2FA.
+ *
+ */
+export const zPostAllauthBrowserV1Auth2FaReauthenticateResponse = zAuthenticatedResponse;
+
+/**
+ * Login.
+ */
+export const zPostAllauthBrowserV1AuthLoginBody = zLogin2;
+
+/**
+ * Authenticated by password.
+ *
+ */
+export const zPostAllauthBrowserV1AuthLoginResponse = zAuthenticatedResponse;
+
+/**
+ * Reauthenticate.
+ */
+export const zPostAllauthBrowserV1AuthReauthenticateBody = zReauthenticate2;
+
+/**
+ * Authenticated by password.
+ *
+ */
+export const zPostAllauthBrowserV1AuthReauthenticateResponse = zAuthenticatedResponse;
+
+/**
+ * The user is authenticated.
+ */
+export const zGetAllauthBrowserV1AuthSessionResponse = zAuthenticatedResponse;
+
+export const zClubConsoleBackendAccountsApiAccountsQuery = z.object({
+    offset: z.int().optional().default(0),
+    limit: z.int().optional().default(25)
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiAccountsResponse = zAccountPage;
+
+export const zClubConsoleBackendAccountsApiCreateAccountBody = zCreateAccountInput;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiCreateAccountResponse = zCreatedAccountResponse;
+
+export const zClubConsoleBackendAccountsApiDeleteAccountPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiDeleteAccountResponse = zSuccessResponse;
+
+export const zClubConsoleBackendAccountsApiUpdateAccountBody = zUpdateAccountInput;
+
+export const zClubConsoleBackendAccountsApiUpdateAccountPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiUpdateAccountResponse = zAccountResponse;
+
+export const zClubConsoleBackendAccountsApiAuthenticatorResetPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiAuthenticatorResetResponse = zSuccessResponse;
+
+export const zClubConsoleBackendAccountsApiMembershipsBody = zMembershipInput;
+
+export const zClubConsoleBackendAccountsApiMembershipsPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiMembershipsResponse = zAccountResponse;
+
+export const zClubConsoleBackendAccountsApiPasswordRecoveryPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiPasswordRecoveryResponse = zLinkResponse;
+
+export const zClubConsoleBackendAccountsApiTechnicalAdminBody = zTechnicalInput;
+
+export const zClubConsoleBackendAccountsApiTechnicalAdminPath = z.object({
+    account_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiTechnicalAdminResponse = zAccountResponse;
+
+export const zClubConsoleBackendAccountsApiAuditQuery = z.object({
+    offset: z.int().optional().default(0),
+    limit: z.int().optional().default(25)
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiAuditResponse = zAuditPage;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiGroupsResponse = zGroupList;
+
+export const zClubConsoleBackendAccountsApiConfigureGroupBody = zGroupInput;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiConfigureGroupResponse = zGroupResponse;
+
+export const zClubConsoleBackendAccountsApiDeleteGroupPath = z.object({
+    group_id: z.int()
+});
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiDeleteGroupResponse = zSuccessResponse;
+
+export const zClubConsoleBackendAccountsApiExchangeBody = zTokenInput;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiExchangeResponse = zSessionResponse;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiSessionResponse = zSessionResponse;
+
+export const zClubConsoleBackendAccountsApiFinishBody = zFinishInput;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiFinishResponse = zSessionResponse;
+
+export const zClubConsoleBackendAccountsApiSetupPasswordBody = zPasswordInput;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiSetupPasswordResponse = zSessionResponse;
+
+/**
+ * OK
+ */
+export const zClubConsoleBackendAccountsApiSetupTotpResponse = zTotpSetupResponse;
 
 /**
  * OK

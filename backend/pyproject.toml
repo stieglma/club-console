@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Club console API scaffold"
 requires-python = ">=3.14.10,<3.15"
 dependencies = [
+    "cryptography==50.0.2",
     "django>=5.2.19,<5.3",
     "django-allauth[headless,mfa,socialaccount]==65.22.1",
     "django-ninja==1.8.0",

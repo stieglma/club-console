@@ -5,6 +5,278 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountPage
+ */
+export type AccountPage = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Items
+     */
+    items: Array<AccountResponse>;
+};
+
+/**
+ * AccountResponse
+ */
+export type AccountResponse = {
+    /**
+     * Bootstrap
+     */
+    bootstrap: boolean;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Groups
+     */
+    groups: Array<number>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Identity
+     */
+    identity: string;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Technical Admin
+     */
+    technical_admin: boolean;
+};
+
+/**
+ * ApplicationError
+ */
+export type ApplicationError = {
+    /**
+     * Code
+     */
+    code: string;
+};
+
+/**
+ * AuditPage
+ */
+export type AuditPage = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Items
+     */
+    items: Array<AuditResponse>;
+};
+
+/**
+ * AuditResponse
+ */
+export type AuditResponse = {
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Actor Id
+     */
+    actor_id: number | null;
+    /**
+     * Actor Label
+     */
+    actor_label: string | null;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Occurred At
+     */
+    occurred_at: string;
+    /**
+     * Target Id
+     */
+    target_id: number | null;
+    /**
+     * Target Label
+     */
+    target_label: string | null;
+};
+
+export type Authenticated = {
+    /**
+     * A list of methods used to authenticate.
+     *
+     */
+    methods: Array<AuthenticationMethod>;
+    user: User;
+};
+
+export type AuthenticatedMeta = BaseAuthenticationMeta & {
+    is_authenticated: true;
+};
+
+export type AuthenticatedResponse = {
+    data: Authenticated;
+    meta: AuthenticationMeta;
+    status: StatusOk;
+};
+
+export type AuthenticationMeta = BaseAuthenticationMeta & {
+    is_authenticated: boolean;
+};
+
+export type AuthenticationMethod = {
+    at: Timestamp;
+    email?: Email;
+    method: 'password';
+    username?: Username;
+} | {
+    at: Timestamp;
+    email: Email;
+    method: 'password_reset';
+} | {
+    at: Timestamp;
+    email: Email;
+    method: 'code';
+    reauthenticated?: true;
+} | {
+    at: Timestamp;
+    method: 'code';
+    phone: Phone;
+    reauthenticated?: true;
+} | {
+    at: Timestamp;
+    method: 'password';
+    reauthenticated: true;
+} | {
+    at: Timestamp;
+    method: 'socialaccount';
+    provider: ProviderId;
+    uid: ProviderAccountId;
+} | {
+    at: Timestamp;
+    method: 'mfa';
+    reauthenticated?: boolean;
+    type: AuthenticatorType;
+};
+
+/**
+ * An authentication related response.
+ *
+ */
+export type AuthenticationResponse = {
+    data: {
+        flows: Array<Flow>;
+    };
+    meta: AuthenticationMeta;
+    status: 401;
+};
+
+/**
+ * An authenticator code.
+ *
+ */
+export type AuthenticatorCode = string;
+
+/**
+ * Authenticator ID.
+ *
+ */
+export type AuthenticatorId = number;
+
+export type AuthenticatorList = Array<TotpAuthenticator | RecoveryCodesAuthenticator | WebAuthnAuthenticator>;
+
+/**
+ * The type of authenticator.
+ *
+ */
+export type AuthenticatorType = 'recovery_codes' | 'totp' | 'webauthn';
+
+export type BaseAuthenticationMeta = {
+    /**
+     * The access token (`app` clients only).
+     *
+     */
+    access_token?: string;
+    /**
+     * The session token (`app` clients only).
+     *
+     */
+    session_token?: string;
+};
+
+export type BaseAuthenticator = {
+    created_at: Timestamp;
+    last_used_at: OptionalTimestamp;
+};
+
+export type ConflictResponse = {
+    status: 409;
+};
+
+/**
+ * CreateAccountInput
+ */
+export type CreateAccountInput = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * CreatedAccountResponse
+ */
+export type CreatedAccountResponse = {
+    /**
+     * Bootstrap
+     */
+    bootstrap: boolean;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Groups
+     */
+    groups: Array<number>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Identity
+     */
+    identity: string;
+    /**
+     * Setup Link
+     */
+    setup_link: string;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Technical Admin
+     */
+    technical_admin: boolean;
+};
+
+/**
  * CsrfResponse
  */
 export type CsrfResponse = {
@@ -12,6 +284,33 @@ export type CsrfResponse = {
      * Token
      */
     token: string;
+};
+
+/**
+ * The email address.
+ *
+ */
+export type Email = string;
+
+export type ErrorResponse = {
+    errors?: Array<{
+        /**
+         * An error code.
+         *
+         */
+        code: string;
+        /**
+         * A human readable error message.
+         *
+         */
+        message: string;
+        /**
+         * The name of the input parameter that was incorrect.
+         *
+         */
+        param?: string;
+    }>;
+    status?: 400;
 };
 
 /**
@@ -37,6 +336,445 @@ export type ExampleResponse = {
      */
     message: string;
 };
+
+/**
+ * FinishInput
+ */
+export type FinishInput = {
+    /**
+     * Recovery Codes Saved
+     */
+    recovery_codes_saved?: boolean;
+};
+
+export type Flow = {
+    id: 'login' | 'login_by_code' | 'mfa_authenticate' | 'mfa_reauthenticate' | 'provider_redirect' | 'provider_signup' | 'provider_token' | 'reauthenticate' | 'reauthenticate_by_code' | 'signup' | 'verify_email' | 'verify_phone';
+    is_pending?: true;
+    provider?: Provider;
+    /**
+     * Verified destinations that can receive a reauthentication code.
+     *
+     */
+    recipients?: Array<ReauthenticationCodeRecipient>;
+    /**
+     * Matches `settings.MFA_SUPPORTED_TYPES`.
+     */
+    types?: Array<AuthenticatorType>;
+};
+
+export type ForbiddenResponse = {
+    status: 403;
+};
+
+/**
+ * GroupInput
+ */
+export type GroupInput = {
+    /**
+     * Broad Delegation
+     */
+    broad_delegation?: boolean;
+    /**
+     * Id
+     */
+    id?: number | null;
+    /**
+     * Membership Management
+     */
+    membership_management: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Roles
+     */
+    roles: Array<string>;
+};
+
+/**
+ * GroupList
+ */
+export type GroupList = {
+    /**
+     * Groups
+     */
+    groups: Array<GroupResponse>;
+    /**
+     * Roles
+     */
+    roles: Array<RoleResponse>;
+};
+
+/**
+ * GroupResponse
+ */
+export type GroupResponse = {
+    /**
+     * Broad Delegation
+     */
+    broad_delegation: boolean;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Membership Management
+     */
+    membership_management: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Roles
+     */
+    roles: Array<string>;
+};
+
+export type HeadlessTotpSetupInfo = {
+    meta: {
+        /**
+         * A TOTP secret that can be used to setup a new authenticator.
+         *
+         */
+        secret: string;
+        /**
+         * otpauth URI from which a QR code can be generated and scanned by OTP clients.
+         *
+         */
+        totp_url: string;
+    };
+    status: 404;
+};
+
+/**
+ * LinkResponse
+ */
+export type LinkResponse = {
+    /**
+     * Expires In Hours
+     */
+    expires_in_hours?: number;
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Notification Required
+     */
+    notification_required?: boolean;
+};
+
+export type Login = {
+    password: Password;
+} & ({
+    username: Username;
+} | {
+    email: Email;
+} | {
+    phone: Phone;
+});
+
+export type MfaAuthenticate = {
+    code: AuthenticatorCode;
+};
+
+/**
+ * MembershipInput
+ */
+export type MembershipInput = {
+    /**
+     * Groups
+     */
+    groups: Array<number>;
+};
+
+export type OptionalTimestamp = Timestamp | null;
+
+/**
+ * The password.
+ *
+ */
+export type Password = string;
+
+/**
+ * PasswordInput
+ */
+export type PasswordInput = {
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
+ * The phone number.
+ *
+ */
+export type Phone = string;
+
+export type Provider = {
+    /**
+     * The client ID (in case of OAuth2 or OpenID Connect based providers)
+     *
+     */
+    client_id?: string;
+    /**
+     * The authentication flows the provider integration supports.
+     *
+     */
+    flows: Array<'provider_redirect' | 'provider_token'>;
+    /**
+     * The provider ID.
+     *
+     */
+    id: string;
+    /**
+     * The name of the provider.
+     *
+     */
+    name: string;
+    /**
+     * The OIDC discovery or well-known URL (in case of OAuth2 or OpenID Connect based providers)
+     *
+     */
+    openid_configuration_url?: string;
+};
+
+/**
+ * The provider specific account ID.
+ *
+ */
+export type ProviderAccountId = string;
+
+/**
+ * The provider ID.
+ *
+ */
+export type ProviderId = string;
+
+export type Reauthenticate = {
+    password: Password;
+};
+
+export type ReauthenticationCodeRecipient = {
+    email: Email;
+} | {
+    phone: Phone;
+};
+
+export type ReauthenticationRequired = {
+    flows: Array<Flow>;
+    /**
+     * A list of methods used to authenticate.
+     *
+     */
+    methods: Array<AuthenticationMethod>;
+    user: User;
+};
+
+/**
+ * A response indicating reauthentication is required.
+ *
+ */
+export type ReauthenticationResponse = {
+    data: ReauthenticationRequired;
+    meta: AuthenticatedMeta;
+    status: 401;
+};
+
+export type RecoveryCodesAuthenticator = BaseAuthenticator & {
+    /**
+     * The total number of recovery codes that initially were available.
+     *
+     */
+    total_code_count: number;
+    /**
+     * The authenticator type.
+     *
+     */
+    type: 'recovery_codes';
+    /**
+     * The number of recovery codes that are unused.
+     *
+     */
+    unused_code_count: number;
+};
+
+/**
+ * RoleResponse
+ */
+export type RoleResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Permissions
+     */
+    permissions: Array<string>;
+};
+
+export type SecurityNotice = 'password_recovery' | 'authenticator_reset' | 'operator_recovery';
+
+export type SensitiveRecoveryCodesAuthenticator = RecoveryCodesAuthenticator & {
+    /**
+     * The list of unused codes.
+     *
+     */
+    unused_codes: Array<AuthenticatorCode>;
+};
+
+/**
+ * The session is expired or invalid.
+ *
+ */
+export type SessionGoneResponse = {
+    data: {
+        [key: string]: unknown;
+    };
+    meta: AuthenticationMeta;
+    status: 410;
+};
+
+/**
+ * SessionResponse
+ */
+export type SessionResponse = {
+    /**
+     * Admitted
+     */
+    admitted?: boolean;
+    /**
+     * Authenticated
+     */
+    authenticated: boolean;
+    /**
+     * Email
+     */
+    email?: string;
+    notice?: SecurityNotice | null;
+    /**
+     * Permissions
+     */
+    permissions?: Array<string>;
+    /**
+     * Step
+     */
+    step: string;
+    /**
+     * Technical Admin
+     */
+    technical_admin?: boolean;
+    /**
+     * Totp Enrolled
+     */
+    totp_enrolled?: boolean;
+    /**
+     * Totp Required
+     */
+    totp_required?: boolean;
+};
+
+export type StatusOk = 200;
+
+/**
+ * SuccessResponse
+ */
+export type SuccessResponse = {
+    /**
+     * Success
+     */
+    success?: boolean;
+};
+
+export type TotpAuthenticator = BaseAuthenticator & {
+    type: 'totp';
+};
+
+/**
+ * TechnicalInput
+ */
+export type TechnicalInput = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
+ * An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)
+ *
+ */
+export type Timestamp = number;
+
+/**
+ * TokenInput
+ */
+export type TokenInput = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * TotpSetupResponse
+ */
+export type TotpSetupResponse = {
+    /**
+     * Qr Code
+     */
+    qr_code: string;
+    /**
+     * Secret
+     */
+    secret: string;
+};
+
+/**
+ * UpdateAccountInput
+ */
+export type UpdateAccountInput = {
+    /**
+     * Active
+     */
+    active?: boolean | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+};
+
+export type User = {
+    /**
+     * The display name for the user.
+     */
+    display: string;
+    /**
+     * The email address.
+     */
+    email?: string;
+    /**
+     * Whether or not the account has a password set.
+     */
+    has_usable_password: boolean;
+    /**
+     * The user ID.
+     */
+    id?: number;
+    /**
+     * The username.
+     */
+    username: string;
+};
+
+/**
+ * The username.
+ *
+ */
+export type Username = string;
 
 /**
  * ValidationDetail
@@ -71,6 +809,1239 @@ export type ValidationResponse = {
      */
     detail: Array<ValidationDetail>;
 };
+
+export type WebAuthnAuthenticator = BaseAuthenticator & {
+    id: AuthenticatorId;
+    /**
+     * Whether or not this authenticator represents a passkey. Absent if it is not specified.
+     *
+     */
+    is_passwordless?: boolean;
+    name: string;
+    type: 'webauthn';
+};
+
+export type ChangePassword = {
+    current_password?: Password;
+    /**
+     * The current password.
+     *
+     */
+    new_password: string;
+};
+
+/**
+ * Login.
+ */
+export type Login2 = Login;
+
+export type MfaAuthenticate2 = MfaAuthenticate;
+
+/**
+ * Reauthenticate.
+ */
+export type Reauthenticate2 = Reauthenticate;
+
+export type SetupTotp = {
+    code: AuthenticatorCode;
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/authenticators';
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsErrors = {
+    /**
+     * Not authenticated.
+     */
+    401: AuthenticationResponse;
+    /**
+     * The response indicates session is invalid or no longer exists.
+     *
+     */
+    410: SessionGoneResponse;
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsError = GetAllauthBrowserV1AccountAuthenticatorsErrors[keyof GetAllauthBrowserV1AccountAuthenticatorsErrors];
+
+export type GetAllauthBrowserV1AccountAuthenticatorsResponses = {
+    /**
+     * List of authenticators.
+     *
+     */
+    200: {
+        data: AuthenticatorList;
+        status: StatusOk;
+    };
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsResponse = GetAllauthBrowserV1AccountAuthenticatorsResponses[keyof GetAllauthBrowserV1AccountAuthenticatorsResponses];
+
+export type GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/authenticators/recovery-codes';
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors = {
+    /**
+     * The response indicates reauthentication is required.
+     *
+     */
+    401: ReauthenticationResponse;
+    /**
+     * Not found.
+     *
+     */
+    404: {
+        status: 404;
+    };
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesError = GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors[keyof GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors];
+
+export type GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses = {
+    /**
+     * Information on the recovery codes.
+     *
+     */
+    200: {
+        data: SensitiveRecoveryCodesAuthenticator;
+        status: StatusOk;
+    };
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponse = GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses[keyof GetAllauthBrowserV1AccountAuthenticatorsRecoveryCodesResponses];
+
+export type PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/authenticators/recovery-codes';
+};
+
+export type PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * The response indicates reauthentication is required.
+     *
+     */
+    401: ReauthenticationResponse;
+};
+
+export type PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesError = PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors[keyof PostAllauthBrowserV1AccountAuthenticatorsRecoveryCodesErrors];
+
+export type GetAllauthBrowserV1AccountAuthenticatorsTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/authenticators/totp';
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsTotpErrors = {
+    /**
+     * No TOTP authenticator has been set up.
+     *
+     */
+    404: HeadlessTotpSetupInfo;
+    /**
+     * The account prohibits adding an authenticator, e.g. because of an unverified email address.
+     *
+     */
+    409: ConflictResponse;
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsTotpError = GetAllauthBrowserV1AccountAuthenticatorsTotpErrors[keyof GetAllauthBrowserV1AccountAuthenticatorsTotpErrors];
+
+export type GetAllauthBrowserV1AccountAuthenticatorsTotpResponses = {
+    /**
+     * Information on the TOTP authenticator.
+     *
+     */
+    200: {
+        data: TotpAuthenticator;
+        meta?: {
+            /**
+             * Whether or not recovery codes where generated automatically.
+             */
+            recovery_codes_generated?: boolean;
+        };
+        status: StatusOk;
+    };
+};
+
+export type GetAllauthBrowserV1AccountAuthenticatorsTotpResponse = GetAllauthBrowserV1AccountAuthenticatorsTotpResponses[keyof GetAllauthBrowserV1AccountAuthenticatorsTotpResponses];
+
+export type PostAllauthBrowserV1AccountAuthenticatorsTotpData = {
+    body?: SetupTotp;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/authenticators/totp';
+};
+
+export type PostAllauthBrowserV1AccountAuthenticatorsTotpErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * The response indicates reauthentication is required.
+     *
+     */
+    401: ReauthenticationResponse;
+    /**
+     * The account prohibits adding an authenticator, e.g. because of an unverified email address.
+     *
+     */
+    409: ConflictResponse;
+};
+
+export type PostAllauthBrowserV1AccountAuthenticatorsTotpError = PostAllauthBrowserV1AccountAuthenticatorsTotpErrors[keyof PostAllauthBrowserV1AccountAuthenticatorsTotpErrors];
+
+export type PostAllauthBrowserV1AccountAuthenticatorsTotpResponses = {
+    /**
+     * Information on the TOTP authenticator.
+     *
+     */
+    200: {
+        data: TotpAuthenticator;
+        meta?: {
+            /**
+             * Whether or not recovery codes where generated automatically.
+             */
+            recovery_codes_generated?: boolean;
+        };
+        status: StatusOk;
+    };
+};
+
+export type PostAllauthBrowserV1AccountAuthenticatorsTotpResponse = PostAllauthBrowserV1AccountAuthenticatorsTotpResponses[keyof PostAllauthBrowserV1AccountAuthenticatorsTotpResponses];
+
+export type PostAllauthBrowserV1AccountPasswordChangeData = {
+    body?: ChangePassword;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/account/password/change';
+};
+
+export type PostAllauthBrowserV1AccountPasswordChangeErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated.
+     */
+    401: AuthenticationResponse;
+};
+
+export type PostAllauthBrowserV1AccountPasswordChangeError = PostAllauthBrowserV1AccountPasswordChangeErrors[keyof PostAllauthBrowserV1AccountPasswordChangeErrors];
+
+export type PostAllauthBrowserV1Auth2FaAuthenticateData = {
+    body: MfaAuthenticate2;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/2fa/authenticate';
+};
+
+export type PostAllauthBrowserV1Auth2FaAuthenticateErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated.
+     */
+    401: AuthenticationResponse;
+};
+
+export type PostAllauthBrowserV1Auth2FaAuthenticateError = PostAllauthBrowserV1Auth2FaAuthenticateErrors[keyof PostAllauthBrowserV1Auth2FaAuthenticateErrors];
+
+export type PostAllauthBrowserV1Auth2FaAuthenticateResponses = {
+    /**
+     * Authenticated by password and 2FA.
+     *
+     */
+    200: AuthenticatedResponse;
+};
+
+export type PostAllauthBrowserV1Auth2FaAuthenticateResponse = PostAllauthBrowserV1Auth2FaAuthenticateResponses[keyof PostAllauthBrowserV1Auth2FaAuthenticateResponses];
+
+export type PostAllauthBrowserV1Auth2FaReauthenticateData = {
+    body: MfaAuthenticate2;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/2fa/reauthenticate';
+};
+
+export type PostAllauthBrowserV1Auth2FaReauthenticateErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * A forbidden response.
+     *
+     */
+    403: ForbiddenResponse;
+};
+
+export type PostAllauthBrowserV1Auth2FaReauthenticateError = PostAllauthBrowserV1Auth2FaReauthenticateErrors[keyof PostAllauthBrowserV1Auth2FaReauthenticateErrors];
+
+export type PostAllauthBrowserV1Auth2FaReauthenticateResponses = {
+    /**
+     * Authenticated by password and 2FA.
+     *
+     */
+    200: AuthenticatedResponse;
+};
+
+export type PostAllauthBrowserV1Auth2FaReauthenticateResponse = PostAllauthBrowserV1Auth2FaReauthenticateResponses[keyof PostAllauthBrowserV1Auth2FaReauthenticateResponses];
+
+export type PostAllauthBrowserV1AuthLoginData = {
+    /**
+     * Login.
+     */
+    body: Login2;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/login';
+};
+
+export type PostAllauthBrowserV1AuthLoginErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated.
+     *
+     */
+    401: AuthenticationResponse;
+    /**
+     * Conflict. For example, when logging in when a user is already logged in.
+     *
+     */
+    409: ConflictResponse;
+};
+
+export type PostAllauthBrowserV1AuthLoginError = PostAllauthBrowserV1AuthLoginErrors[keyof PostAllauthBrowserV1AuthLoginErrors];
+
+export type PostAllauthBrowserV1AuthLoginResponses = {
+    /**
+     * Authenticated by password.
+     *
+     */
+    200: AuthenticatedResponse;
+};
+
+export type PostAllauthBrowserV1AuthLoginResponse = PostAllauthBrowserV1AuthLoginResponses[keyof PostAllauthBrowserV1AuthLoginResponses];
+
+export type PostAllauthBrowserV1AuthReauthenticateData = {
+    /**
+     * Reauthenticate.
+     */
+    body: Reauthenticate2;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/reauthenticate';
+};
+
+export type PostAllauthBrowserV1AuthReauthenticateErrors = {
+    /**
+     * An input error occurred.
+     */
+    400: ErrorResponse;
+    /**
+     * A forbidden response.
+     *
+     */
+    403: ForbiddenResponse;
+};
+
+export type PostAllauthBrowserV1AuthReauthenticateError = PostAllauthBrowserV1AuthReauthenticateErrors[keyof PostAllauthBrowserV1AuthReauthenticateErrors];
+
+export type PostAllauthBrowserV1AuthReauthenticateResponses = {
+    /**
+     * Authenticated by password.
+     *
+     */
+    200: AuthenticatedResponse;
+};
+
+export type PostAllauthBrowserV1AuthReauthenticateResponse = PostAllauthBrowserV1AuthReauthenticateResponses[keyof PostAllauthBrowserV1AuthReauthenticateResponses];
+
+export type DeleteAllauthBrowserV1AuthSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/session';
+};
+
+export type DeleteAllauthBrowserV1AuthSessionErrors = {
+    /**
+     * There is no authenticated session.
+     *
+     */
+    401: AuthenticationResponse;
+};
+
+export type DeleteAllauthBrowserV1AuthSessionError = DeleteAllauthBrowserV1AuthSessionErrors[keyof DeleteAllauthBrowserV1AuthSessionErrors];
+
+export type GetAllauthBrowserV1AuthSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/_allauth/browser/v1/auth/session';
+};
+
+export type GetAllauthBrowserV1AuthSessionErrors = {
+    /**
+     * Not authenticated.
+     */
+    401: AuthenticationResponse;
+    /**
+     * The response indicates session is invalid or no longer exists.
+     *
+     */
+    410: SessionGoneResponse;
+};
+
+export type GetAllauthBrowserV1AuthSessionError = GetAllauthBrowserV1AuthSessionErrors[keyof GetAllauthBrowserV1AuthSessionErrors];
+
+export type GetAllauthBrowserV1AuthSessionResponses = {
+    /**
+     * The user is authenticated.
+     */
+    200: AuthenticatedResponse;
+};
+
+export type GetAllauthBrowserV1AuthSessionResponse = GetAllauthBrowserV1AuthSessionResponses[keyof GetAllauthBrowserV1AuthSessionResponses];
+
+export type ClubConsoleBackendAccountsApiAccountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/administration/accounts';
+};
+
+export type ClubConsoleBackendAccountsApiAccountsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiAccountsError = ClubConsoleBackendAccountsApiAccountsErrors[keyof ClubConsoleBackendAccountsApiAccountsErrors];
+
+export type ClubConsoleBackendAccountsApiAccountsResponses = {
+    /**
+     * OK
+     */
+    200: AccountPage;
+};
+
+export type ClubConsoleBackendAccountsApiAccountsResponse = ClubConsoleBackendAccountsApiAccountsResponses[keyof ClubConsoleBackendAccountsApiAccountsResponses];
+
+export type ClubConsoleBackendAccountsApiCreateAccountData = {
+    body: CreateAccountInput;
+    path?: never;
+    query?: never;
+    url: '/api/administration/accounts';
+};
+
+export type ClubConsoleBackendAccountsApiCreateAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiCreateAccountError = ClubConsoleBackendAccountsApiCreateAccountErrors[keyof ClubConsoleBackendAccountsApiCreateAccountErrors];
+
+export type ClubConsoleBackendAccountsApiCreateAccountResponses = {
+    /**
+     * OK
+     */
+    200: CreatedAccountResponse;
+};
+
+export type ClubConsoleBackendAccountsApiCreateAccountResponse = ClubConsoleBackendAccountsApiCreateAccountResponses[keyof ClubConsoleBackendAccountsApiCreateAccountResponses];
+
+export type ClubConsoleBackendAccountsApiDeleteAccountData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}';
+};
+
+export type ClubConsoleBackendAccountsApiDeleteAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiDeleteAccountError = ClubConsoleBackendAccountsApiDeleteAccountErrors[keyof ClubConsoleBackendAccountsApiDeleteAccountErrors];
+
+export type ClubConsoleBackendAccountsApiDeleteAccountResponses = {
+    /**
+     * OK
+     */
+    200: SuccessResponse;
+};
+
+export type ClubConsoleBackendAccountsApiDeleteAccountResponse = ClubConsoleBackendAccountsApiDeleteAccountResponses[keyof ClubConsoleBackendAccountsApiDeleteAccountResponses];
+
+export type ClubConsoleBackendAccountsApiUpdateAccountData = {
+    body: UpdateAccountInput;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}';
+};
+
+export type ClubConsoleBackendAccountsApiUpdateAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiUpdateAccountError = ClubConsoleBackendAccountsApiUpdateAccountErrors[keyof ClubConsoleBackendAccountsApiUpdateAccountErrors];
+
+export type ClubConsoleBackendAccountsApiUpdateAccountResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ClubConsoleBackendAccountsApiUpdateAccountResponse = ClubConsoleBackendAccountsApiUpdateAccountResponses[keyof ClubConsoleBackendAccountsApiUpdateAccountResponses];
+
+export type ClubConsoleBackendAccountsApiAuthenticatorResetData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}/authenticator-reset';
+};
+
+export type ClubConsoleBackendAccountsApiAuthenticatorResetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiAuthenticatorResetError = ClubConsoleBackendAccountsApiAuthenticatorResetErrors[keyof ClubConsoleBackendAccountsApiAuthenticatorResetErrors];
+
+export type ClubConsoleBackendAccountsApiAuthenticatorResetResponses = {
+    /**
+     * OK
+     */
+    200: SuccessResponse;
+};
+
+export type ClubConsoleBackendAccountsApiAuthenticatorResetResponse = ClubConsoleBackendAccountsApiAuthenticatorResetResponses[keyof ClubConsoleBackendAccountsApiAuthenticatorResetResponses];
+
+export type ClubConsoleBackendAccountsApiMembershipsData = {
+    body: MembershipInput;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}/groups';
+};
+
+export type ClubConsoleBackendAccountsApiMembershipsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiMembershipsError = ClubConsoleBackendAccountsApiMembershipsErrors[keyof ClubConsoleBackendAccountsApiMembershipsErrors];
+
+export type ClubConsoleBackendAccountsApiMembershipsResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ClubConsoleBackendAccountsApiMembershipsResponse = ClubConsoleBackendAccountsApiMembershipsResponses[keyof ClubConsoleBackendAccountsApiMembershipsResponses];
+
+export type ClubConsoleBackendAccountsApiPasswordRecoveryData = {
+    body?: never;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}/password-recovery';
+};
+
+export type ClubConsoleBackendAccountsApiPasswordRecoveryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiPasswordRecoveryError = ClubConsoleBackendAccountsApiPasswordRecoveryErrors[keyof ClubConsoleBackendAccountsApiPasswordRecoveryErrors];
+
+export type ClubConsoleBackendAccountsApiPasswordRecoveryResponses = {
+    /**
+     * OK
+     */
+    200: LinkResponse;
+};
+
+export type ClubConsoleBackendAccountsApiPasswordRecoveryResponse = ClubConsoleBackendAccountsApiPasswordRecoveryResponses[keyof ClubConsoleBackendAccountsApiPasswordRecoveryResponses];
+
+export type ClubConsoleBackendAccountsApiTechnicalAdminData = {
+    body: TechnicalInput;
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: number;
+    };
+    query?: never;
+    url: '/api/administration/accounts/{account_id}/technical-admin';
+};
+
+export type ClubConsoleBackendAccountsApiTechnicalAdminErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiTechnicalAdminError = ClubConsoleBackendAccountsApiTechnicalAdminErrors[keyof ClubConsoleBackendAccountsApiTechnicalAdminErrors];
+
+export type ClubConsoleBackendAccountsApiTechnicalAdminResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ClubConsoleBackendAccountsApiTechnicalAdminResponse = ClubConsoleBackendAccountsApiTechnicalAdminResponses[keyof ClubConsoleBackendAccountsApiTechnicalAdminResponses];
+
+export type ClubConsoleBackendAccountsApiAuditData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/administration/audit';
+};
+
+export type ClubConsoleBackendAccountsApiAuditErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiAuditError = ClubConsoleBackendAccountsApiAuditErrors[keyof ClubConsoleBackendAccountsApiAuditErrors];
+
+export type ClubConsoleBackendAccountsApiAuditResponses = {
+    /**
+     * OK
+     */
+    200: AuditPage;
+};
+
+export type ClubConsoleBackendAccountsApiAuditResponse = ClubConsoleBackendAccountsApiAuditResponses[keyof ClubConsoleBackendAccountsApiAuditResponses];
+
+export type ClubConsoleBackendAccountsApiGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/administration/groups';
+};
+
+export type ClubConsoleBackendAccountsApiGroupsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiGroupsError = ClubConsoleBackendAccountsApiGroupsErrors[keyof ClubConsoleBackendAccountsApiGroupsErrors];
+
+export type ClubConsoleBackendAccountsApiGroupsResponses = {
+    /**
+     * OK
+     */
+    200: GroupList;
+};
+
+export type ClubConsoleBackendAccountsApiGroupsResponse = ClubConsoleBackendAccountsApiGroupsResponses[keyof ClubConsoleBackendAccountsApiGroupsResponses];
+
+export type ClubConsoleBackendAccountsApiConfigureGroupData = {
+    body: GroupInput;
+    path?: never;
+    query?: never;
+    url: '/api/administration/groups';
+};
+
+export type ClubConsoleBackendAccountsApiConfigureGroupErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiConfigureGroupError = ClubConsoleBackendAccountsApiConfigureGroupErrors[keyof ClubConsoleBackendAccountsApiConfigureGroupErrors];
+
+export type ClubConsoleBackendAccountsApiConfigureGroupResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type ClubConsoleBackendAccountsApiConfigureGroupResponse = ClubConsoleBackendAccountsApiConfigureGroupResponses[keyof ClubConsoleBackendAccountsApiConfigureGroupResponses];
+
+export type ClubConsoleBackendAccountsApiDeleteGroupData = {
+    body?: never;
+    path: {
+        /**
+         * Group Id
+         */
+        group_id: number;
+    };
+    query?: never;
+    url: '/api/administration/groups/{group_id}';
+};
+
+export type ClubConsoleBackendAccountsApiDeleteGroupErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiDeleteGroupError = ClubConsoleBackendAccountsApiDeleteGroupErrors[keyof ClubConsoleBackendAccountsApiDeleteGroupErrors];
+
+export type ClubConsoleBackendAccountsApiDeleteGroupResponses = {
+    /**
+     * OK
+     */
+    200: SuccessResponse;
+};
+
+export type ClubConsoleBackendAccountsApiDeleteGroupResponse = ClubConsoleBackendAccountsApiDeleteGroupResponses[keyof ClubConsoleBackendAccountsApiDeleteGroupResponses];
+
+export type ClubConsoleBackendAccountsApiExchangeData = {
+    body: TokenInput;
+    path?: never;
+    query?: never;
+    url: '/api/auth/exchange';
+};
+
+export type ClubConsoleBackendAccountsApiExchangeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiExchangeError = ClubConsoleBackendAccountsApiExchangeErrors[keyof ClubConsoleBackendAccountsApiExchangeErrors];
+
+export type ClubConsoleBackendAccountsApiExchangeResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type ClubConsoleBackendAccountsApiExchangeResponse = ClubConsoleBackendAccountsApiExchangeResponses[keyof ClubConsoleBackendAccountsApiExchangeResponses];
+
+export type ClubConsoleBackendAccountsApiSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/session';
+};
+
+export type ClubConsoleBackendAccountsApiSessionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiSessionError = ClubConsoleBackendAccountsApiSessionErrors[keyof ClubConsoleBackendAccountsApiSessionErrors];
+
+export type ClubConsoleBackendAccountsApiSessionResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type ClubConsoleBackendAccountsApiSessionResponse = ClubConsoleBackendAccountsApiSessionResponses[keyof ClubConsoleBackendAccountsApiSessionResponses];
+
+export type ClubConsoleBackendAccountsApiFinishData = {
+    body: FinishInput;
+    path?: never;
+    query?: never;
+    url: '/api/auth/setup/finish';
+};
+
+export type ClubConsoleBackendAccountsApiFinishErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiFinishError = ClubConsoleBackendAccountsApiFinishErrors[keyof ClubConsoleBackendAccountsApiFinishErrors];
+
+export type ClubConsoleBackendAccountsApiFinishResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type ClubConsoleBackendAccountsApiFinishResponse = ClubConsoleBackendAccountsApiFinishResponses[keyof ClubConsoleBackendAccountsApiFinishResponses];
+
+export type ClubConsoleBackendAccountsApiSetupPasswordData = {
+    body: PasswordInput;
+    path?: never;
+    query?: never;
+    url: '/api/auth/setup/password';
+};
+
+export type ClubConsoleBackendAccountsApiSetupPasswordErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiSetupPasswordError = ClubConsoleBackendAccountsApiSetupPasswordErrors[keyof ClubConsoleBackendAccountsApiSetupPasswordErrors];
+
+export type ClubConsoleBackendAccountsApiSetupPasswordResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type ClubConsoleBackendAccountsApiSetupPasswordResponse = ClubConsoleBackendAccountsApiSetupPasswordResponses[keyof ClubConsoleBackendAccountsApiSetupPasswordResponses];
+
+export type ClubConsoleBackendAccountsApiSetupTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/setup/totp';
+};
+
+export type ClubConsoleBackendAccountsApiSetupTotpErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApplicationError;
+    /**
+     * Forbidden
+     */
+    403: ApplicationError;
+    /**
+     * Not Found
+     */
+    404: ApplicationError;
+    /**
+     * Conflict
+     */
+    409: ApplicationError;
+    /**
+     * Unprocessable Content
+     */
+    422: ApplicationError;
+    /**
+     * Too Many Requests
+     */
+    429: ApplicationError;
+};
+
+export type ClubConsoleBackendAccountsApiSetupTotpError = ClubConsoleBackendAccountsApiSetupTotpErrors[keyof ClubConsoleBackendAccountsApiSetupTotpErrors];
+
+export type ClubConsoleBackendAccountsApiSetupTotpResponses = {
+    /**
+     * OK
+     */
+    200: TotpSetupResponse;
+};
+
+export type ClubConsoleBackendAccountsApiSetupTotpResponse = ClubConsoleBackendAccountsApiSetupTotpResponses[keyof ClubConsoleBackendAccountsApiSetupTotpResponses];
 
 export type CsrfBootstrapData = {
     body?: never;

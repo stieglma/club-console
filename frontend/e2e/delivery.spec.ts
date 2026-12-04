@@ -47,7 +47,7 @@ test("Reserved routes and missing static files never fall back to the SPA", asyn
     "/api",
     "/assets/missing.js",
     "/third-party/missing.txt",
-    "/_allauth/browser/v1/auth/session",
+    "/_allauth/browser/v1/auth/signup",
   ];
   const responses: number[] = [];
   await test.step("Given reserved API/auth routes and nonexistent static files", async () => {

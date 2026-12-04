@@ -36,6 +36,11 @@ def test_application_settings_consume_typed_blob_not_raw_variables() -> None:
     values = {
         "APP_ENV": "test",
         "FRONTEND_ENABLED": False,
+        "AUTH_TOTP_REQUIRED": True,
+        "DISABLE_DEFAULT_ADMIN_ACCOUNT": False,
+        "APP_URL": "http://127.0.0.1:8000",
+        "BOOTSTRAP_LINK_FILE": "",
+        "AUTH_MFA_ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
         "DJANGO_SECRET_KEY": "public-test-key-" + "0" * 50,
         "DJANGO_DEBUG": True,
         "DJANGO_ALLOWED_HOSTS": "localhost, example.test ",
@@ -60,7 +65,9 @@ assert settings.DATABASES["default"]["PORT"] == 5544
 assert isinstance(ENV.POSTGRES_PORT, int)
 assert settings.DATABASES["default"]["NAME"] == "fixture_database"
 assert settings.SECRET_KEY == "public-test-key-" + "0" * 50
-assert SENSITIVE_KEYS == {"DJANGO_SECRET_KEY", "POSTGRES_PASSWORD"}
+assert SENSITIVE_KEYS == {
+    "DJANGO_SECRET_KEY", "POSTGRES_PASSWORD", "AUTH_MFA_ENCRYPTION_KEY"
+}
 """,
         {"__VARLOCK_ENV": blob, "DJANGO_DEBUG": "false", "POSTGRES_PORT": "1"},
     )

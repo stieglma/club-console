@@ -1,6 +1,1322 @@
 {
   "components": {
+    "examples": {
+      "AuthenticatedByPassword": {
+        "summary": "Authenticated by password.\n",
+        "value": {
+          "data": {
+            "methods": [
+              {
+                "at": 1711555057.065702,
+                "email": "email@domain.org",
+                "method": "password"
+              }
+            ],
+            "user": {
+              "display": "Magic Wizard",
+              "email": "email@domain.org",
+              "has_usable_password": true,
+              "id": 123,
+              "username": "wizard"
+            }
+          },
+          "meta": {
+            "access_token": "example-access-token",
+            "is_authenticated": true,
+            "session_token": "example-session-token"
+          },
+          "status": 200
+        }
+      },
+      "AuthenticatedByPasswordAnd2FA": {
+        "summary": "Fully authenticated using by password and 2FA.\n",
+        "value": {
+          "data": {
+            "methods": [
+              {
+                "at": 1711555057.065702,
+                "email": "email@domain.org",
+                "method": "password"
+              },
+              {
+                "at": 1711555060.9375854,
+                "id": 66,
+                "method": "mfa",
+                "type": "totp"
+              }
+            ],
+            "user": {
+              "display": "Magic Wizard",
+              "email": "email@domain.org",
+              "has_usable_password": true,
+              "id": 123,
+              "username": "wizard"
+            }
+          },
+          "meta": {
+            "access_token": "example-access-token",
+            "is_authenticated": true,
+            "session_token": "example-session-token"
+          },
+          "status": 200
+        }
+      },
+      "CannotGenerateRecoveryCodes": {
+        "summary": "Unable to generate recovery codes.\n",
+        "value": {
+          "errors": [
+            {
+              "message": "You cannot deactivate two-factor authentication.\ncode: cannot_generate_recovery_codes\n"
+            }
+          ],
+          "status": 400
+        }
+      },
+      "IncorrectPassword": {
+        "value": {
+          "errors": [
+            {
+              "code": "incorrect_password",
+              "message": "Incorrect password.",
+              "param": "password"
+            }
+          ],
+          "status": 400
+        }
+      },
+      "InvalidAuthenticatorCode": {
+        "summary": "An error response indicating that the provided code is incorrect.\n",
+        "value": {
+          "errors": [
+            {
+              "code": "incorrect_code",
+              "message": "Incorrect code.",
+              "param": "code"
+            }
+          ],
+          "status": 400
+        }
+      },
+      "InvalidEmail": {
+        "value": {
+          "errors": [
+            {
+              "code": "invalid",
+              "message": "Enter a valid email address.",
+              "param": "email"
+            }
+          ],
+          "status": 400
+        }
+      },
+      "PasswordMismatch": {
+        "value": {
+          "errors": [
+            {
+              "code": "email_password_mismatch",
+              "message": "The email address and/or password you specified are not correct.",
+              "param": "password"
+            }
+          ],
+          "status": 400
+        }
+      },
+      "ReauthenticationRequired": {
+        "summary": "Reauthentication required\n",
+        "value": {
+          "data": {
+            "flows": [
+              {
+                "id": "reauthenticate"
+              },
+              {
+                "id": "reauthenticate_by_code",
+                "recipients": [
+                  {
+                    "email": "email@domain.org"
+                  }
+                ]
+              },
+              {
+                "id": "mfa_reauthenticate"
+              }
+            ],
+            "methods": [
+              {
+                "at": 1711555057.065702,
+                "email": "email@domain.org",
+                "method": "password"
+              },
+              {
+                "at": 1711555060.9375854,
+                "id": 66,
+                "method": "mfa",
+                "type": "totp"
+              }
+            ],
+            "user": {
+              "display": "Magic Wizard",
+              "email": "email@domain.org",
+              "has_usable_password": true,
+              "id": 123,
+              "username": "wizard"
+            }
+          },
+          "meta": {
+            "is_authenticated": true
+          },
+          "status": 401
+        }
+      },
+      "UnauthenticatedInitial": {
+        "summary": "Unauthenticated: Initial\n",
+        "value": {
+          "data": {
+            "flows": [
+              {
+                "id": "login"
+              },
+              {
+                "id": "signup"
+              },
+              {
+                "id": "provider_redirect",
+                "providers": [
+                  "facebook",
+                  "google",
+                  "telegram"
+                ]
+              },
+              {
+                "id": "provider_token",
+                "providers": [
+                  "google"
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "is_authenticated": false
+          },
+          "status": 401
+        }
+      },
+      "UnauthenticatedPending2FA": {
+        "summary": "Unauthenticated: pending 2FA\n",
+        "value": {
+          "data": {
+            "flows": [
+              {
+                "id": "login"
+              },
+              {
+                "id": "signup"
+              },
+              {
+                "id": "provider_redirect",
+                "providers": [
+                  "facebook",
+                  "google",
+                  "telegram"
+                ]
+              },
+              {
+                "id": "provider_token",
+                "providers": [
+                  "google"
+                ]
+              },
+              {
+                "id": "mfa_authenticate",
+                "is_pending": true
+              }
+            ]
+          },
+          "meta": {
+            "is_authenticated": false
+          },
+          "status": 401
+        }
+      },
+      "UnauthenticatedPendingEmailVerification": {
+        "summary": "Unauthenticated: pending email verification\n",
+        "value": {
+          "data": {
+            "flows": [
+              {
+                "id": "login"
+              },
+              {
+                "id": "signup"
+              },
+              {
+                "id": "provider_redirect",
+                "providers": [
+                  "facebook",
+                  "google",
+                  "telegram"
+                ]
+              },
+              {
+                "id": "provider_token",
+                "providers": [
+                  "google"
+                ]
+              },
+              {
+                "id": "verify_email",
+                "is_pending": true
+              }
+            ]
+          },
+          "meta": {
+            "is_authenticated": false
+          },
+          "status": 401
+        }
+      },
+      "UnauthenticatedPendingProviderSignup": {
+        "summary": "Unauthenticated: pending provider signup\n",
+        "value": {
+          "data": {
+            "flows": [
+              {
+                "id": "login"
+              },
+              {
+                "id": "signup"
+              },
+              {
+                "id": "provider_redirect",
+                "providers": [
+                  "facebook",
+                  "google",
+                  "telegram"
+                ]
+              },
+              {
+                "id": "provider_token",
+                "providers": [
+                  "google"
+                ]
+              },
+              {
+                "id": "provider_signup",
+                "is_pending": true,
+                "provider": {
+                  "client_id": "123.apps.googleusercontent.com",
+                  "flows": [
+                    "provider_redirect",
+                    "provider_token"
+                  ],
+                  "id": "google",
+                  "name": "Google"
+                }
+              }
+            ]
+          },
+          "meta": {
+            "is_authenticated": false
+          },
+          "status": 401
+        }
+      }
+    },
+    "requestBodies": {
+      "ChangePassword": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "current_password": {
+                  "$ref": "#/components/schemas/Password"
+                },
+                "new_password": {
+                  "description": "The current password.\n",
+                  "example": "Aberto!",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "new_password"
+              ],
+              "type": "object"
+            }
+          }
+        }
+      },
+      "Login": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Login"
+            }
+          }
+        },
+        "description": "Login.",
+        "required": true
+      },
+      "MFAAuthenticate": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MFAAuthenticate"
+            }
+          }
+        },
+        "required": true
+      },
+      "Reauthenticate": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Reauthenticate"
+            }
+          }
+        },
+        "description": "Reauthenticate.",
+        "required": true
+      },
+      "SetupTOTP": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "code": {
+                  "$ref": "#/components/schemas/AuthenticatorCode"
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "AddAuthenticatorConflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ConflictResponse"
+            }
+          }
+        },
+        "description": "The account prohibits adding an authenticator, e.g. because of an unverified email address.\n"
+      },
+      "Authenticated": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedResponse"
+            }
+          }
+        },
+        "description": "The user is authenticated."
+      },
+      "AuthenticatedByPassword": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "authenticated": {
+                "$ref": "#/components/examples/AuthenticatedByPassword"
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedResponse"
+            }
+          }
+        },
+        "description": "Authenticated by password.\n"
+      },
+      "AuthenticatedByPasswordAnd2FA": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "authenticated": {
+                "$ref": "#/components/examples/AuthenticatedByPasswordAnd2FA"
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedResponse"
+            }
+          }
+        },
+        "description": "Authenticated by password and 2FA.\n"
+      },
+      "Authentication": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "reauthentication_required": {
+                "$ref": "#/components/examples/ReauthenticationRequired"
+              },
+              "unauthenticated_initial": {
+                "$ref": "#/components/examples/UnauthenticatedInitial"
+              },
+              "unauthenticated_pending_2fa": {
+                "$ref": "#/components/examples/UnauthenticatedPending2FA"
+              },
+              "unauthenticated_pending_email_verification": {
+                "$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
+              },
+              "unauthenticated_pending_provider_signup": {
+                "$ref": "#/components/examples/UnauthenticatedPendingProviderSignup"
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticationResponse"
+            }
+          }
+        },
+        "description": "Not authenticated."
+      },
+      "Authenticators": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/AuthenticatorList"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/StatusOK"
+                }
+              },
+              "required": [
+                "status",
+                "data"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "description": "List of authenticators.\n"
+      },
+      "Error": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "An input error occurred."
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ForbiddenResponse"
+            }
+          }
+        },
+        "description": "A forbidden response.\n"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    404
+                  ],
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "description": "Not found.\n"
+      },
+      "ReauthenticationRequired": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "reauthentication_required": {
+                "summary": "Reauthentication required\n",
+                "value": {
+                  "data": {
+                    "flows": [
+                      {
+                        "id": "reauthenticate"
+                      },
+                      {
+                        "id": "reauthenticate_by_code",
+                        "recipients": [
+                          {
+                            "email": "email@domain.org"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "mfa_reauthenticate"
+                      }
+                    ],
+                    "methods": [
+                      {
+                        "at": 1711555057.065702,
+                        "email": "email@domain.org",
+                        "method": "password"
+                      },
+                      {
+                        "at": 1711555060.9375854,
+                        "id": 66,
+                        "method": "mfa",
+                        "type": "totp"
+                      }
+                    ],
+                    "user": {
+                      "display": "Magic Wizard",
+                      "email": "email@domain.org",
+                      "has_usable_password": true,
+                      "id": 123,
+                      "username": "wizard"
+                    }
+                  },
+                  "meta": {
+                    "is_authenticated": true
+                  },
+                  "status": 401
+                }
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/ReauthenticationResponse"
+            }
+          }
+        },
+        "description": "The response indicates reauthentication is required.\n"
+      },
+      "RecoveryCodes": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/SensitiveRecoveryCodesAuthenticator"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/StatusOK"
+                }
+              },
+              "required": [
+                "status",
+                "data"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "description": "Information on the recovery codes.\n"
+      },
+      "SessionGone": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "unauth": {
+                "$ref": "#/components/examples/UnauthenticatedInitial"
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/SessionGoneResponse"
+            }
+          }
+        },
+        "description": "The response indicates session is invalid or no longer exists.\n"
+      },
+      "TOTPAuthenticator": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/TOTPAuthenticator"
+                },
+                "meta": {
+                  "properties": {
+                    "recovery_codes_generated": {
+                      "description": "Whether or not recovery codes where generated automatically.",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/StatusOK"
+                }
+              },
+              "required": [
+                "status",
+                "data"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "description": "Information on the TOTP authenticator.\n"
+      },
+      "TOTPAuthenticatorNotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HeadlessTotpSetupInfo"
+            }
+          }
+        },
+        "description": "No TOTP authenticator has been set up.\n"
+      },
+      "Unauthenticated": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "unauth": {
+                "$ref": "#/components/examples/UnauthenticatedInitial"
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticationResponse"
+            }
+          }
+        },
+        "description": "There is no authenticated session.\n"
+      }
+    },
     "schemas": {
+      "AccountPage": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "title": "AccountPage",
+        "type": "object"
+      },
+      "AccountResponse": {
+        "properties": {
+          "bootstrap": {
+            "title": "Bootstrap",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "identity": {
+            "title": "Identity",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "technical_admin": {
+            "title": "Technical Admin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "identity",
+          "email",
+          "state",
+          "technical_admin",
+          "bootstrap",
+          "groups"
+        ],
+        "title": "AccountResponse",
+        "type": "object"
+      },
+      "ApplicationError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ApplicationError",
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "title": "AuditPage",
+        "type": "object"
+      },
+      "AuditResponse": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Label"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Label"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "actor_id",
+          "target_id",
+          "action",
+          "details",
+          "actor_label",
+          "target_label"
+        ],
+        "title": "AuditResponse",
+        "type": "object"
+      },
+      "Authenticated": {
+        "properties": {
+          "methods": {
+            "description": "A list of methods used to authenticate.\n",
+            "items": {
+              "$ref": "#/components/schemas/AuthenticationMethod"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "user",
+          "methods"
+        ],
+        "type": "object"
+      },
+      "AuthenticatedMeta": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseAuthenticationMeta"
+          },
+          {
+            "description": "Metadata available in an re-authentication related response.\n",
+            "properties": {
+              "is_authenticated": {
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "is_authenticated"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AuthenticatedResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Authenticated"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuthenticationMeta"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusOK"
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "AuthenticationMeta": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseAuthenticationMeta"
+          },
+          {
+            "description": "Metadata available in an authentication related response.\n",
+            "properties": {
+              "is_authenticated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "is_authenticated"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AuthenticationMethod": {
+        "oneOf": [
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              },
+              "method": {
+                "enum": [
+                  "password"
+                ],
+                "type": "string"
+              },
+              "username": {
+                "$ref": "#/components/schemas/Username"
+              }
+            },
+            "required": [
+              "method",
+              "at"
+            ],
+            "title": "Authenticated by username/email login\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              },
+              "method": {
+                "enum": [
+                  "password_reset"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "email",
+              "method"
+            ],
+            "title": "Authenticated after password reset\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              },
+              "method": {
+                "enum": [
+                  "code"
+                ],
+                "type": "string"
+              },
+              "reauthenticated": {
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "at",
+              "email",
+              "method"
+            ],
+            "title": "(Re)authenticated by confirming a code sent by email.\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "method": {
+                "enum": [
+                  "code"
+                ],
+                "type": "string"
+              },
+              "phone": {
+                "$ref": "#/components/schemas/Phone"
+              },
+              "reauthenticated": {
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "at",
+              "method",
+              "phone"
+            ],
+            "title": "(Re)authenticated by confirming a code sent by phone.\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "method": {
+                "enum": [
+                  "password"
+                ],
+                "type": "string"
+              },
+              "reauthenticated": {
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "method",
+              "reauthenticated",
+              "at"
+            ],
+            "title": "Reauthenticated by password\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "method": {
+                "enum": [
+                  "socialaccount"
+                ],
+                "type": "string"
+              },
+              "provider": {
+                "$ref": "#/components/schemas/ProviderID"
+              },
+              "uid": {
+                "$ref": "#/components/schemas/ProviderAccountID"
+              }
+            },
+            "required": [
+              "method",
+              "reauthenticated",
+              "at",
+              "provider",
+              "uid"
+            ],
+            "title": "Authenticated by third-party provider\n",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              "method": {
+                "enum": [
+                  "mfa"
+                ],
+                "type": "string"
+              },
+              "reauthenticated": {
+                "type": "boolean"
+              },
+              "type": {
+                "$ref": "#/components/schemas/AuthenticatorType"
+              }
+            },
+            "required": [
+              "method",
+              "at",
+              "type"
+            ],
+            "title": "(Re)authenticated by 2FA\n",
+            "type": "object"
+          }
+        ]
+      },
+      "AuthenticationResponse": {
+        "description": "An authentication related response.\n",
+        "properties": {
+          "data": {
+            "properties": {
+              "flows": {
+                "items": {
+                  "$ref": "#/components/schemas/Flow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "flows"
+            ],
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuthenticationMeta"
+          },
+          "status": {
+            "enum": [
+              401
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "AuthenticatorCode": {
+        "description": "An authenticator code.\n",
+        "example": "314159",
+        "type": "string"
+      },
+      "AuthenticatorID": {
+        "description": "Authenticator ID.\n",
+        "example": 123,
+        "type": "integer"
+      },
+      "AuthenticatorList": {
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/TOTPAuthenticator"
+            },
+            {
+              "$ref": "#/components/schemas/RecoveryCodesAuthenticator"
+            },
+            {
+              "$ref": "#/components/schemas/WebAuthnAuthenticator"
+            }
+          ]
+        },
+        "type": "array"
+      },
+      "AuthenticatorType": {
+        "description": "The type of authenticator.\n",
+        "enum": [
+          "recovery_codes",
+          "totp",
+          "webauthn"
+        ],
+        "type": "string"
+      },
+      "BaseAuthenticationMeta": {
+        "properties": {
+          "access_token": {
+            "description": "The access token (`app` clients only).\n",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdW",
+            "type": "string"
+          },
+          "session_token": {
+            "description": "The session token (`app` clients only).\n",
+            "example": "ufwcig0zen9skyd545jc0fkq813ghar2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BaseAuthenticator": {
+        "properties": {
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "last_used_at": {
+            "$ref": "#/components/schemas/OptionalTimestamp"
+          }
+        },
+        "required": [
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
+      "ConflictResponse": {
+        "properties": {
+          "status": {
+            "enum": [
+              409
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "CreateAccountInput": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "CreateAccountInput",
+        "type": "object"
+      },
+      "CreatedAccountResponse": {
+        "properties": {
+          "bootstrap": {
+            "title": "Bootstrap",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "identity": {
+            "title": "Identity",
+            "type": "string"
+          },
+          "setup_link": {
+            "title": "Setup Link",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "technical_admin": {
+            "title": "Technical Admin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "identity",
+          "email",
+          "state",
+          "technical_admin",
+          "bootstrap",
+          "groups",
+          "setup_link"
+        ],
+        "title": "CreatedAccountResponse",
+        "type": "object"
+      },
       "CsrfResponse": {
         "properties": {
           "token": {
@@ -12,6 +1328,50 @@
           "token"
         ],
         "title": "CsrfResponse",
+        "type": "object"
+      },
+      "Email": {
+        "description": "The email address.\n",
+        "example": "email@domain.org",
+        "type": "string"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "errors": {
+            "items": {
+              "properties": {
+                "code": {
+                  "description": "An error code.\n",
+                  "example": "invalid",
+                  "type": "string"
+                },
+                "message": {
+                  "description": "A human readable error message.\n",
+                  "example": "Enter a valid email address.",
+                  "type": "string"
+                },
+                "param": {
+                  "description": "The name of the input parameter that was incorrect.\n",
+                  "example": "email",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              400
+            ],
+            "example": 400,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "ExampleRequest": {
@@ -46,6 +1406,823 @@
         ],
         "title": "ExampleResponse",
         "type": "object"
+      },
+      "FinishInput": {
+        "properties": {
+          "recovery_codes_saved": {
+            "default": false,
+            "title": "Recovery Codes Saved",
+            "type": "boolean"
+          }
+        },
+        "title": "FinishInput",
+        "type": "object"
+      },
+      "Flow": {
+        "properties": {
+          "id": {
+            "enum": [
+              "login",
+              "login_by_code",
+              "mfa_authenticate",
+              "mfa_reauthenticate",
+              "provider_redirect",
+              "provider_signup",
+              "provider_token",
+              "reauthenticate",
+              "reauthenticate_by_code",
+              "signup",
+              "verify_email",
+              "verify_phone"
+            ],
+            "type": "string"
+          },
+          "is_pending": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "recipients": {
+            "description": "Verified destinations that can receive a reauthentication code.\n",
+            "items": {
+              "$ref": "#/components/schemas/ReauthenticationCodeRecipient"
+            },
+            "type": "array"
+          },
+          "types": {
+            "description": "Matches `settings.MFA_SUPPORTED_TYPES`.",
+            "items": {
+              "$ref": "#/components/schemas/AuthenticatorType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ForbiddenResponse": {
+        "properties": {
+          "status": {
+            "enum": [
+              403
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "GroupInput": {
+        "properties": {
+          "broad_delegation": {
+            "default": false,
+            "title": "Broad Delegation",
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "membership_management": {
+            "title": "Membership Management",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "roles",
+          "membership_management"
+        ],
+        "title": "GroupInput",
+        "type": "object"
+      },
+      "GroupList": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupResponse"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleResponse"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "roles"
+        ],
+        "title": "GroupList",
+        "type": "object"
+      },
+      "GroupResponse": {
+        "properties": {
+          "broad_delegation": {
+            "title": "Broad Delegation",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "membership_management": {
+            "title": "Membership Management",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "roles",
+          "membership_management",
+          "broad_delegation"
+        ],
+        "title": "GroupResponse",
+        "type": "object"
+      },
+      "HeadlessTotpSetupInfo": {
+        "properties": {
+          "meta": {
+            "properties": {
+              "secret": {
+                "description": "A TOTP secret that can be used to setup a new authenticator.\n",
+                "example": "J4ZKKXTK7NOVU7EPUVY23LCDV4T2QZYM",
+                "type": "string"
+              },
+              "totp_url": {
+                "description": "otpauth URI from which a QR code can be generated and scanned by OTP clients.\n",
+                "example": "otpauth://totp/Example:alice@fsf.org?secret=JBSWY3DPEHPK3PXP&issuer=Example",
+                "type": "string"
+              }
+            },
+            "required": [
+              "secret",
+              "totp_url"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              404
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "LinkResponse": {
+        "properties": {
+          "expires_in_hours": {
+            "default": 24,
+            "title": "Expires In Hours",
+            "type": "integer"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "notification_required": {
+            "default": true,
+            "title": "Notification Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "link"
+        ],
+        "title": "LinkResponse",
+        "type": "object"
+      },
+      "Login": {
+        "allOf": [
+          {
+            "properties": {
+              "password": {
+                "$ref": "#/components/schemas/Password"
+              }
+            },
+            "required": [
+              "password"
+            ],
+            "type": "object"
+          },
+          {
+            "anyOf": [
+              {
+                "properties": {
+                  "username": {
+                    "$ref": "#/components/schemas/Username"
+                  }
+                },
+                "required": [
+                  "username"
+                ],
+                "title": "Login by username"
+              },
+              {
+                "properties": {
+                  "email": {
+                    "$ref": "#/components/schemas/Email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "title": "Login by email"
+              },
+              {
+                "properties": {
+                  "phone": {
+                    "$ref": "#/components/schemas/Phone"
+                  }
+                },
+                "required": [
+                  "phone"
+                ],
+                "title": "Login by phone"
+              }
+            ]
+          }
+        ]
+      },
+      "MFAAuthenticate": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/AuthenticatorCode"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "MembershipInput": {
+        "properties": {
+          "groups": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "MembershipInput",
+        "type": "object"
+      },
+      "OptionalTimestamp": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "Password": {
+        "description": "The password.\n",
+        "example": "Alohomora!",
+        "type": "string"
+      },
+      "PasswordInput": {
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "PasswordInput",
+        "type": "object"
+      },
+      "Phone": {
+        "description": "The phone number.\n",
+        "example": "+314159265359",
+        "type": "string"
+      },
+      "Provider": {
+        "properties": {
+          "client_id": {
+            "description": "The client ID (in case of OAuth2 or OpenID Connect based providers)\n",
+            "example": "123.apps.googleusercontent.com",
+            "type": "string"
+          },
+          "flows": {
+            "description": "The authentication flows the provider integration supports.\n",
+            "items": {
+              "enum": [
+                "provider_redirect",
+                "provider_token"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The provider ID.\n",
+            "example": "google",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the provider.\n",
+            "example": "Google",
+            "type": "string"
+          },
+          "openid_configuration_url": {
+            "description": "The OIDC discovery or well-known URL (in case of OAuth2 or OpenID Connect based providers)\n",
+            "example": "https://accounts.google.com/.well-known/openid-configuration",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "flows"
+        ],
+        "type": "object"
+      },
+      "ProviderAccountID": {
+        "description": "The provider specific account ID.\n",
+        "example": "goo12345",
+        "type": "string"
+      },
+      "ProviderID": {
+        "description": "The provider ID.\n",
+        "example": "google",
+        "type": "string"
+      },
+      "Reauthenticate": {
+        "properties": {
+          "password": {
+            "$ref": "#/components/schemas/Password"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
+      "ReauthenticationCodeRecipient": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "$ref": "#/components/schemas/Email"
+              }
+            },
+            "required": [
+              "email"
+            ],
+            "title": "Email recipient",
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "phone": {
+                "$ref": "#/components/schemas/Phone"
+              }
+            },
+            "required": [
+              "phone"
+            ],
+            "title": "Phone recipient",
+            "type": "object"
+          }
+        ]
+      },
+      "ReauthenticationRequired": {
+        "properties": {
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/Flow"
+            },
+            "type": "array"
+          },
+          "methods": {
+            "description": "A list of methods used to authenticate.\n",
+            "items": {
+              "$ref": "#/components/schemas/AuthenticationMethod"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "flows",
+          "user",
+          "methods"
+        ],
+        "type": "object"
+      },
+      "ReauthenticationResponse": {
+        "description": "A response indicating reauthentication is required.\n",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReauthenticationRequired"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuthenticatedMeta"
+          },
+          "status": {
+            "enum": [
+              401
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "RecoveryCodesAuthenticator": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseAuthenticator"
+          },
+          {
+            "properties": {
+              "total_code_count": {
+                "description": "The total number of recovery codes that initially were available.\n",
+                "example": 10,
+                "type": "integer"
+              },
+              "type": {
+                "description": "The authenticator type.\n",
+                "enum": [
+                  "recovery_codes"
+                ],
+                "type": "string"
+              },
+              "unused_code_count": {
+                "description": "The number of recovery codes that are unused.\n",
+                "example": 7,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "type",
+              "total_code_count",
+              "unused_code_count"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "RoleResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "permissions"
+        ],
+        "title": "RoleResponse",
+        "type": "object"
+      },
+      "SecurityNotice": {
+        "enum": [
+          "password_recovery",
+          "authenticator_reset",
+          "operator_recovery"
+        ],
+        "type": "string"
+      },
+      "SensitiveRecoveryCodesAuthenticator": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RecoveryCodesAuthenticator"
+          },
+          {
+            "properties": {
+              "unused_codes": {
+                "description": "The list of unused codes.\n",
+                "items": {
+                  "$ref": "#/components/schemas/AuthenticatorCode"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "unused_codes"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SessionGoneResponse": {
+        "description": "The session is expired or invalid.\n",
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AuthenticationMeta"
+          },
+          "status": {
+            "enum": [
+              410
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "SessionResponse": {
+        "properties": {
+          "admitted": {
+            "default": false,
+            "title": "Admitted",
+            "type": "boolean"
+          },
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecurityNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "technical_admin": {
+            "default": false,
+            "title": "Technical Admin",
+            "type": "boolean"
+          },
+          "totp_enrolled": {
+            "default": false,
+            "title": "Totp Enrolled",
+            "type": "boolean"
+          },
+          "totp_required": {
+            "default": true,
+            "title": "Totp Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authenticated",
+          "step"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
+      "StatusOK": {
+        "enum": [
+          200
+        ],
+        "type": "integer"
+      },
+      "SuccessResponse": {
+        "properties": {
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "title": "SuccessResponse",
+        "type": "object"
+      },
+      "TOTPAuthenticator": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseAuthenticator"
+          },
+          {
+            "properties": {
+              "type": {
+                "enum": [
+                  "totp"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "TechnicalInput": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "TechnicalInput",
+        "type": "object"
+      },
+      "Timestamp": {
+        "description": "An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n",
+        "example": 1711555057.065702,
+        "type": "number"
+      },
+      "TokenInput": {
+        "properties": {
+          "token": {
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenInput",
+        "type": "object"
+      },
+      "TotpSetupResponse": {
+        "properties": {
+          "qr_code": {
+            "title": "Qr Code",
+            "type": "string"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "qr_code"
+        ],
+        "title": "TotpSetupResponse",
+        "type": "object"
+      },
+      "UpdateAccountInput": {
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "title": "UpdateAccountInput",
+        "type": "object"
+      },
+      "User": {
+        "properties": {
+          "display": {
+            "description": "The display name for the user.",
+            "example": "Magic Wizard",
+            "type": "string"
+          },
+          "email": {
+            "description": "The email address.",
+            "example": "email@domain.org",
+            "type": "string"
+          },
+          "has_usable_password": {
+            "description": "Whether or not the account has a password set.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The user ID.",
+            "example": 123,
+            "type": "integer"
+          },
+          "username": {
+            "description": "The username.",
+            "example": "wizard",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display",
+          "has_usable_password",
+          "username"
+        ],
+        "type": "object"
+      },
+      "Username": {
+        "description": "The username.\n",
+        "example": "wizard",
+        "type": "string"
       },
       "ValidationDetail": {
         "properties": {
@@ -100,6 +2277,40 @@
         ],
         "title": "ValidationResponse",
         "type": "object"
+      },
+      "WebAuthnAuthenticator": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseAuthenticator"
+          },
+          {
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/AuthenticatorID"
+              },
+              "is_passwordless": {
+                "description": "Whether or not this authenticator represents a passkey. Absent if it is not specified.\n",
+                "type": "boolean"
+              },
+              "name": {
+                "example": "Master key",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "webauthn"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
       }
     }
   },
@@ -110,6 +2321,1993 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/_allauth/browser/v1/account/authenticators": {
+      "get": {
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Authenticators"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "410": {
+            "$ref": "#/components/responses/SessionGone"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "List authenticators",
+        "tags": [
+          "Account: 2FA"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/account/authenticators/recovery-codes": {
+      "get": {
+        "description": "List recovery codes.\n",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/RecoveryCodes"
+          },
+          "401": {
+            "$ref": "#/components/responses/ReauthenticationRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "List recovery codes",
+        "tags": [
+          "Account: 2FA"
+        ]
+      },
+      "post": {
+        "responses": {
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_code": {
+                    "$ref": "#/components/examples/CannotGenerateRecoveryCodes"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "401": {
+            "$ref": "#/components/responses/ReauthenticationRequired"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Regenerate recovery codes",
+        "tags": [
+          "Account: 2FA"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/account/authenticators/totp": {
+      "get": {
+        "description": "Retrieve the information about the current TOTP authenticator, if any.\n",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TOTPAuthenticator"
+          },
+          "404": {
+            "$ref": "#/components/responses/TOTPAuthenticatorNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/AddAuthenticatorConflict"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "TOTP authenticator status",
+        "tags": [
+          "Account: 2FA"
+        ]
+      },
+      "post": {
+        "description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/SetupTOTP"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TOTPAuthenticator"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_code": {
+                    "$ref": "#/components/examples/InvalidAuthenticatorCode"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "401": {
+            "$ref": "#/components/responses/ReauthenticationRequired"
+          },
+          "409": {
+            "$ref": "#/components/responses/AddAuthenticatorConflict"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Activate TOTP",
+        "tags": [
+          "Account: 2FA"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/account/password/change": {
+      "post": {
+        "description": "In order to change the password of an account, the current and new\npassword must be provider.  However, accounts that were created by\nsigning up using a third-party provider do not have a password set. In\nthat case, the current password is not required.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ChangePassword"
+        },
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Change password",
+        "tags": [
+          "Account: Password"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/auth/2fa/authenticate": {
+      "post": {
+        "description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/MFAAuthenticate"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuthenticatedByPasswordAnd2FA"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_code": {
+                    "$ref": "#/components/examples/InvalidAuthenticatorCode"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Two-factor authentication",
+        "tags": [
+          "Authentication: 2FA"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/auth/2fa/reauthenticate": {
+      "post": {
+        "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/MFAAuthenticate"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuthenticatedByPasswordAnd2FA"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_code": {
+                    "$ref": "#/components/examples/InvalidAuthenticatorCode"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Reauthenticate using 2FA",
+        "tags": [
+          "Authentication: 2FA"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/auth/login": {
+      "post": {
+        "description": "Login using a username-password or email-password combination.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Login"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuthenticatedByPassword"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_email": {
+                    "$ref": "#/components/examples/InvalidEmail"
+                  },
+                  "password_mismatch": {
+                    "$ref": "#/components/examples/PasswordMismatch"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "pending_2fa": {
+                    "$ref": "#/components/examples/UnauthenticatedPending2FA"
+                  },
+                  "pending_email": {
+                    "$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description": "Not authenticated.\n"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponse"
+                }
+              }
+            },
+            "description": "Conflict. For example, when logging in when a user is already logged in.\n"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "Authentication: Account"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/auth/reauthenticate": {
+      "post": {
+        "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Reauthenticate"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AuthenticatedByPassword"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_email": {
+                    "$ref": "#/components/examples/IncorrectPassword"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An input error occurred."
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Reauthenticate",
+        "tags": [
+          "Authentication: Account"
+        ]
+      }
+    },
+    "/_allauth/browser/v1/auth/session": {
+      "delete": {
+        "description": "Logs out the user from the current session.\n",
+        "responses": {
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Logout",
+        "tags": [
+          "Authentication: Current Session"
+        ]
+      },
+      "get": {
+        "description": "Retrieve information about the authentication status for the current\nsession.\n",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Authenticated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "410": {
+            "$ref": "#/components/responses/SessionGone"
+          }
+        },
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {}
+        ],
+        "summary": "Get authentication status\n",
+        "tags": [
+          "Authentication: Current Session"
+        ]
+      }
+    },
+    "/api/administration/accounts": {
+      "get": {
+        "operationId": "club_console_backend_accounts_api_accounts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Accounts",
+        "tags": [
+          "Administration"
+        ]
+      },
+      "post": {
+        "operationId": "club_console_backend_accounts_api_create_account",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAccountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Create Account",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/accounts/{account_id}": {
+      "delete": {
+        "operationId": "club_console_backend_accounts_api_delete_account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Delete Account",
+        "tags": [
+          "Administration"
+        ]
+      },
+      "patch": {
+        "operationId": "club_console_backend_accounts_api_update_account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Update Account",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/accounts/{account_id}/authenticator-reset": {
+      "post": {
+        "operationId": "club_console_backend_accounts_api_authenticator_reset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Authenticator Reset",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/accounts/{account_id}/groups": {
+      "put": {
+        "operationId": "club_console_backend_accounts_api_memberships",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Memberships",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/accounts/{account_id}/password-recovery": {
+      "post": {
+        "operationId": "club_console_backend_accounts_api_password_recovery",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Password Recovery",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/accounts/{account_id}/technical-admin": {
+      "put": {
+        "operationId": "club_console_backend_accounts_api_technical_admin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Technical Admin",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/audit": {
+      "get": {
+        "operationId": "club_console_backend_accounts_api_audit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Audit",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/groups": {
+      "get": {
+        "operationId": "club_console_backend_accounts_api_groups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Groups",
+        "tags": [
+          "Administration"
+        ]
+      },
+      "post": {
+        "operationId": "club_console_backend_accounts_api_configure_group",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Configure Group",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/administration/groups/{group_id}": {
+      "delete": {
+        "operationId": "club_console_backend_accounts_api_delete_group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Delete Group",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/auth/exchange": {
+      "post": {
+        "operationId": "club_console_backend_accounts_api_exchange",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Exchange",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "operationId": "club_console_backend_accounts_api_session",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/auth/setup/finish": {
+      "post": {
+        "operationId": "club_console_backend_accounts_api_finish",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Finish",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/auth/setup/password": {
+      "post": {
+        "operationId": "club_console_backend_accounts_api_setup_password",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Setup Password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/auth/setup/totp": {
+      "get": {
+        "operationId": "club_console_backend_accounts_api_setup_totp",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpSetupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Setup Totp",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
     "/api/csrf": {
       "get": {
         "operationId": "csrf_bootstrap",

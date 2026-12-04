@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { echo, type EchoResult } from "@/api/echo";
-
-const errors = {
-  validation:
-    "Enter a message between 1 and 100 Unicode code points. The server may also reject invalid input.",
-  network: "Could not reach the server. Check your connection and try again.",
-  http: "The server could not complete the request. Please try again.",
-  contract: "The server returned an unreadable response. Please try again later.",
-  timeout: "The request took too long. Your message is still here; you can try again.",
-  cancelled: "The request was cancelled. You can try again.",
-};
+import { t } from "@/lib/i18n";
 
 export function ApiExample() {
   const [message, setMessage] = useState("");
@@ -45,11 +36,11 @@ export function ApiExample() {
   }
 
   return (
-    <section className="api-example space-y-4" aria-label="Technical API example" lang="en">
-      <p>Technical integration example. This is not a club feature.</p>
+    <section className="api-example space-y-4" aria-label={t("example.title")} lang="de">
+      <p>{t("example.description")}</p>
       <form className="space-y-3" onSubmit={submit} noValidate aria-busy={pending}>
         <label className="block" htmlFor="message">
-          Message
+          {t("example.message")}
         </label>
         <input
           className="w-full rounded border p-2"
@@ -63,23 +54,23 @@ export function ApiExample() {
           }}
           aria-describedby="message-help"
         />
-        <p id="message-help">
-          Use 1–100 Unicode code points. Some visible characters count as several.
-        </p>
+        <p id="message-help">{t("example.help")}</p>
         <Button type="submit" disabled={pending}>
-          {pending ? "Sending…" : "Send message"}
+          {pending ? t("example.sending") : t("example.send")}
         </Button>
       </form>
       <p role="status" aria-live="polite">
         {pending
-          ? "Sending your message…"
+          ? t("example.sendingStatus")
           : result?.kind === "success"
-            ? `Echo: ${result.data.message} (healthy: ${result.data.healthy ? "yes" : "no"})`
+            ? `Echo: ${result.data.message} (${t("example.healthy")}: ${t(result.data.healthy ? "example.yes" : "example.no")})`
             : !result
-              ? "Ready to send a message."
+              ? t("example.ready")
               : ""}
       </p>
-      {result && result.kind !== "success" && <p role="alert">{errors[result.kind]}</p>}
+      {result && result.kind !== "success" && (
+        <p role="alert">{t(`example.error.${result.kind}`)}</p>
+      )}
     </section>
   );
 }

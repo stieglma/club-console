@@ -33,6 +33,6 @@ test("all twelve planned destinations retain unique paths and their group metada
       });
     }
   }
-  expect(resolvePage("////")?.path).toBe("/members");
+  expect(resolvePage("////")).toBeNull();
   expect(resolvePage("/members//former")).toBeNull();
 });
