@@ -1,178 +1,177 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { App } from "@/App";
+import { AppLink } from "@/lib/navigation";
+import { navigationGroups } from "@/lib/pages";
 
-const success = (message = "Hello", healthy = true) => Response.json({ message, healthy });
-function installFetch(...responses: Response[]) {
-  const fetch = vi.fn<(request: Request) => Promise<Response>>();
-  for (const response of responses) fetch.mockResolvedValueOnce(response);
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-function submit(message = "Hello") {
-  fireEvent.change(screen.getByLabelText("Message"), { target: { value: message } });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-}
-const csrf = () => Response.json({ token: "public-token" });
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  vi.stubGlobal(
+    "matchMedia",
+    vi
+      .fn()
+      .mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  );
+  vi.stubGlobal("scrollTo", vi.fn());
+  // JSDOM does not implement dialog methods; native focus/escape behavior is covered in E2E.
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    close: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    },
+    showModal: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    },
+  });
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  vi.useRealTimers();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
 });
 
-test("renders accessible idle echo form, title and notices", () => {
+const pages = navigationGroups.flatMap((group) => group.pages);
+
+test("home opens Mitglieder with honest planned content and utility links", () => {
   render(<App />);
-  expect(screen.getByRole("heading", { name: "Club Console" })).toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent("Ready");
-  expect(screen.getByLabelText("Message")).toHaveAccessibleDescription(
-    "Use 1–100 Unicode code points. Some visible characters count as several.",
+  expect(screen.getByRole("heading", { level: 1, name: "Mitglieder" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Noch nicht implementiert" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Mitglieder — geplant" })).toHaveAttribute(
+    "aria-current",
+    "page",
   );
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Third-party notices" })).toHaveAttribute(
     "href",
     "/third-party/THIRD_PARTY_NOTICES.txt",
   );
-});
-
-test("loading disables submission, then success; repeated submissions do not retain stale UI", async () => {
-  const fetch = installFetch(csrf());
-  let finish: (value: Response) => void = () => {
-    throw new Error("Request not started");
-  };
-  fetch.mockImplementationOnce(
-    () =>
-      new Promise<Response>((resolve) => {
-        finish = resolve;
-      }),
+  expect(screen.getByRole("link", { name: "API-Beispiel" })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: "Zum Inhalt springen" })).toHaveAttribute(
+    "href",
+    "#main-content",
   );
-  render(<App />);
-  submit();
-  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
-  expect(screen.getByLabelText("Message")).toBeDisabled();
-  expect(screen.getByRole("status")).toHaveTextContent("Sending your message");
-  fireEvent.click(screen.getByRole("button"));
-  expect(fetch).toHaveBeenCalledTimes(2);
-  finish(success());
-  await screen.findByText("Echo: Hello (healthy: yes)");
-  fetch.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(success("Again", false));
-  submit("Again");
-  expect(screen.queryByText("Echo: Hello (healthy: yes)")).not.toBeInTheDocument();
-  await screen.findByText("Echo: Again (healthy: no)");
+  expect(document.title).toBe("Mitglieder · Club Console");
 });
 
-test.each(["", "x".repeat(101)])(
-  "local validation announces safe error without a request",
-  async (message) => {
-    const fetch = installFetch();
+test.each(pages)(
+  "direct navigation to $path selects $title and opens its group",
+  ({ path, title }) => {
+    window.history.replaceState(null, "", path);
     render(<App />);
-    submit(message);
-    expect(await screen.findByRole("alert")).toHaveTextContent("between 1 and 100");
-    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    expect(screen.getByRole("link", { name: `${title} — geplant` })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("heading", { name: "Noch nicht implementiert" })).toBeVisible();
   },
 );
 
-test.each([
-  [
-    "validation",
-    Response.json(
-      {
-        detail: [
-          {
-            loc: ["body", "payload", "message"],
-            msg: "private validation",
-            type: "string_too_long",
-            ctx: { private: "private context" },
-          },
-        ],
-      },
-      { status: 422 },
-    ),
-    "between 1 and 100",
-  ],
-  ["http", new Response("private server", { status: 500 }), "server could not complete"],
-  ["invalid JSON", new Response("private invalid JSON"), "unreadable response"],
-  ["invalid schema", Response.json({ message: 123, healthy: true }), "unreadable response"],
-  ["invalid 422", Response.json({ detail: "private" }, { status: 422 }), "unreadable response"],
-] as const)("%s error is safe and retryable", async (_kind, response, expected) => {
-  const fetch = installFetch(csrf(), response);
+test("route changes update content, title and focus, including browser history events", () => {
   render(<App />);
-  submit();
-  expect(await screen.findByRole("alert")).toHaveTextContent(expected);
-  expect(screen.queryByText(/private/)).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-  fetch.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(success("Retry"));
-  submit("Retry");
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  await screen.findByText("Echo: Retry (healthy: yes)");
-});
-
-test("network rejection has a distinct safe announcement and clears on editing", async () => {
-  installFetch(csrf()).mockRejectedValueOnce(new Error("private network exception"));
-  render(<App />);
-  submit();
-  expect(await screen.findByRole("alert")).toHaveTextContent("Check your connection");
-  expect(screen.queryByText(/private/)).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Edit" } });
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent("Ready");
-});
-
-test("timeout restores retained input; a late response cannot overwrite a retry", async () => {
-  vi.useFakeTimers();
-  let finish!: (response: Response) => void;
-  const fetch = installFetch(csrf());
-  fetch.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
+  const link = screen.getByRole("link", { name: "Kontakte — geplant" });
+  fireEvent.click(link);
+  expect(window.location.pathname).toBe("/contacts");
+  expect(screen.getByRole("heading", { level: 1, name: "Kontakte" })).toBeVisible();
+  expect(screen.getByRole("main")).toHaveFocus();
+  expect(document.title).toBe("Kontakte · Club Console");
+  act(() => {
+    window.history.replaceState(null, "", "/settings/club");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(screen.getByRole("heading", { level: 1, name: "Vereinsdaten" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Einstellungen" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
   );
-  render(<App />);
-  submit();
-  await act(() => vi.advanceTimersByTimeAsync(10_000));
-  expect(screen.getByRole("alert")).toHaveTextContent("took too long");
-  expect(screen.getByLabelText("Message")).toHaveValue("Hello");
-  expect(screen.getByLabelText("Message")).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-  expect(fetch).toHaveBeenCalledTimes(2);
-  fetch.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(success("Retry"));
-  submit("Retry");
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(screen.getByRole("status")).toHaveTextContent("Echo: Retry");
-  finish(success("Late"));
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(screen.getByRole("status")).toHaveTextContent("Echo: Retry");
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(vi.getTimerCount()).toBe(0);
+  fireEvent.click(screen.getByRole("link", { name: "API-Beispiel" }));
+  expect(screen.getByRole("heading", { level: 1, name: "API-Beispiel" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Noch nicht implementiert" }),
+  ).not.toBeInTheDocument();
 });
 
-test.each(["bootstrap", "post"])("unmount aborts %s and ignores late completion", async (stage) => {
-  vi.useFakeTimers();
-  let finish!: (response: Response) => void;
-  const fetch = installFetch(...(stage === "post" ? [csrf()] : []));
-  fetch.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
+test("groups collapse independently; icon-only navigation retains all accessible destinations", () => {
+  render(<App />);
+  const settings = screen.getByRole("button", { name: "Einstellungen" });
+  expect(settings).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(settings);
+  fireEvent.click(screen.getByRole("button", { name: "Finanzen" }));
+  expect(screen.queryByRole("link", { name: "Rechnungen — geplant" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Vereinsdaten — geplant" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Sidebar einklappen" }));
+  expect(screen.getByRole("button", { name: "Sidebar erweitern" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
   );
-  const { unmount } = render(<App />);
-  submit();
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  const request = fetch.mock.calls.at(-1)![0];
-  unmount();
-  expect(request.signal.aborted).toBe(true);
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(vi.getTimerCount()).toBe(0);
-  finish(stage === "bootstrap" ? csrf() : success("Late"));
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(fetch).toHaveBeenCalledTimes(stage === "bootstrap" ? 1 : 2);
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  for (const page of pages)
+    expect(screen.getByRole("link", { name: `${page.title} — geplant` })).toHaveAttribute(
+      "title",
+      `${page.title} — geplant`,
+    );
+  fireEvent.click(screen.getByRole("button", { name: "Sidebar erweitern" }));
+  expect(settings).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Finanzen" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });
 
-test("invalid CSRF bootstrap shows contract error without unsafe request", async () => {
-  const fetch = installFetch(Response.json({}));
+test("mobile menu opens and closes on selection and has an explicit close control", () => {
   render(<App />);
-  submit();
-  expect(await screen.findByRole("alert")).toHaveTextContent("unreadable response");
-  expect(fetch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Menü öffnen" }));
+  const dialog = screen.getByRole("dialog", { name: "Navigationsmenü" });
+  fireEvent.click(within(dialog).getByRole("link", { name: "Kontakte — geplant" }));
+  expect(dialog).not.toHaveAttribute("open");
+  expect(screen.getByRole("heading", { level: 1, name: "Kontakte" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Menü öffnen" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Menü schließen" }));
+  expect(dialog).not.toHaveAttribute("open");
+});
+
+test.each(["/missing", "/design", "/members/missing"])(
+  "unknown route %s has a recoverable not-found page",
+  (path) => {
+    window.history.replaceState(null, "", path);
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
+    fireEvent.click(screen.getByRole("link", { name: "Zur Mitgliederseite" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Mitglieder" })).toBeVisible();
+  },
+);
+
+test("trailing slashes resolve the same page", () => {
+  window.history.replaceState(null, "", "/settings/club/");
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 1, name: "Vereinsdaten" })).toBeVisible();
+});
+
+test("links preserve native modifier, target, external and cancelled navigation behavior", () => {
+  render(
+    <>
+      <AppLink href="/contacts">Contacts</AppLink>
+      <AppLink href="/members" target="_blank">
+        New tab
+      </AppLink>
+      <AppLink href="https://example.invalid">External</AppLink>
+      <AppLink href="/families" onClick={(event) => event.preventDefault()}>
+        Cancelled
+      </AppLink>
+    </>,
+  );
+  const contacts = screen.getByRole("link", { name: "Contacts" });
+  expect(fireEvent.click(contacts, { ctrlKey: true })).toBe(true);
+  expect(fireEvent.click(contacts, { metaKey: true })).toBe(true);
+  expect(fireEvent.click(screen.getByRole("link", { name: "New tab" }))).toBe(true);
+  expect(fireEvent.click(screen.getByRole("link", { name: "External" }))).toBe(true);
+  fireEvent.click(screen.getByRole("link", { name: "Cancelled" }));
+  expect(window.location.pathname).toBe("/");
 });
