@@ -154,6 +154,13 @@ test("trailing slashes resolve the same page", () => {
   expect(screen.getByRole("heading", { level: 1, name: "Vereinsdaten" })).toBeVisible();
 });
 
+test("API example accepts multiple trailing slashes", () => {
+  window.history.replaceState(null, "", "/tools/api-example///");
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 1, name: "API-Beispiel" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
+});
+
 test("links preserve native modifier, target, external and cancelled navigation behavior", () => {
   render(
     <>

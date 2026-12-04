@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ApiExample } from "@/components/ApiExample";
 import { Icon } from "@/components/layout/Icon";
 import { AppLink, usePathname } from "@/lib/navigation";
-import { navigationGroups, resolvePage } from "@/lib/pages";
+import { navigationGroups, normalizePathname, resolvePage } from "@/lib/pages";
 import "./shell.css";
 
 export function App() {
   const pathname = usePathname();
   const page = resolvePage(pathname);
-  const isApiExample = pathname.replace(/\/+$/, "") === "/tools/api-example";
+  const isApiExample = normalizePathname(pathname) === "/tools/api-example";
   const title = page?.title ?? (isApiExample ? "API-Beispiel" : "Seite nicht gefunden");
   const [collapsed, setCollapsed] = useState(false);
   const [closedGroups, setClosedGroups] = useState<string[]>(() =>

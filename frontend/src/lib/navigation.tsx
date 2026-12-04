@@ -11,10 +11,11 @@ export function usePathname() {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
 }
 
-export function AppLink({ onClick, ...props }: ComponentProps<"a">) {
+export function AppLink({ href, onClick, ...props }: ComponentProps<"a"> & { href: string }) {
   return (
     <a
       {...props}
+      href={href}
       onClick={(event) => {
         onClick?.(event);
         if (
@@ -26,10 +27,10 @@ export function AppLink({ onClick, ...props }: ComponentProps<"a">) {
           event.altKey ||
           props.target ||
           props.download !== undefined ||
-          !props.href
+          !href
         )
           return;
-        const url = new URL(props.href, window.location.href);
+        const url = new URL(href, window.location.href);
         if (url.origin !== window.location.origin || url.hash) return;
         event.preventDefault();
         if (url.href !== window.location.href) {
