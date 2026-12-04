@@ -30,6 +30,9 @@ htmlcov/
 *.tsbuildinfo
 test-results/
 playwright-report/
+# API artifacts are regenerated from backend definitions and pinned tooling.
+/api/openapi.json
+/frontend/src/api/generated/
 # Dependency notices are regenerated from frozen installed artifacts during builds.
 /backend/src/club_console_backend/_third_party_notices/
 /frontend/public/third-party/

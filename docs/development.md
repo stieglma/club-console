@@ -242,12 +242,27 @@ browser-only subset of allauth's maintained contract; disabled authentication
 routes are not exported:
 
 ```sh
-(cd frontend && pnpm api:update)
-(cd frontend && pnpm api:check)
+(cd frontend && pnpm api:generate)
 ```
 
-Commit `api/openapi.json` and `frontend/src/api/generated/` together; do not edit
-generated files by hand. To export only the backend schema:
+The source of truth is the backend API definitions and pinned generation tooling.
+`api/openapi.json` and `frontend/src/api/generated/` are ignored build artifacts;
+never edit or commit them. The command above exports the backend schema first,
+then generates the SDK, TypeScript types and Zod runtime validators, removing
+obsolete output. Run it after a clean checkout (with both dependency environments
+installed) and again after changing backend API definitions or generator settings.
+
+`pnpm dev`, `pnpm check`, `pnpm test`, `pnpm typecheck`, `pnpm lint`,
+`pnpm deadcode`, `pnpm build:production` and `pnpm build` generate fresh artifacts
+before consuming them. Use `pnpm check` to catch frontend incompatibilities after
+API changes, or `pnpm build` for checks and a production build. Combined pipelines
+generate once; the internal `check:generated` and `build:generated` scripts require
+fresh generation earlier in the same pipeline and are not clean-checkout entry
+points. Refresh generation and restart the dev server after backend API changes.
+Generation itself needs no server, database or real secrets; other commands retain
+their usual prerequisites.
+
+To export only the backend schema (without refreshing the frontend client):
 
 ```sh
 (cd backend && uv run --locked python scripts/export_openapi.py)
