@@ -16,7 +16,7 @@ from django.middleware.csrf import CsrfViewMiddleware
 
 from .access import login_allowed, totp_enrolled
 from .models import User
-from .security import recent_assurance
+from .security import proved_factor, recent_assurance
 
 HEADLESS = "/_allauth/browser/v1/"
 ALLOWED = {
@@ -111,6 +111,16 @@ class SecurityMiddleware:
                     and route != "account/password/change"
                 ):
                     return error("password_change_required")
+                if (
+                    route == "account/password/change"
+                    and totp_enrolled(current)
+                    and not proved_factor(request, recent=True)
+                ):
+                    # Allauth checks the current password, but does not require
+                    # reauthentication for users with a usable password. Enforce
+                    # the second factor here, including temporary-password users
+                    # with an existing authenticator. Initial setup stays usable.
+                    return error("reauthentication_required")
                 if route == "account/authenticators/totp" and totp_enrolled(current):
                     return error("authenticator_already_enrolled")
                 if route == "account/authenticators/recovery-codes":
