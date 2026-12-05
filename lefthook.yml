@@ -14,9 +14,8 @@ pre-commit:
       glob: backend/**
       run: uv run --locked poe check-static
     frontend-checks:
-      root: frontend/
-      glob: frontend/**
-      run: pnpm check
+      glob: "{backend/**,frontend/**}"
+      run: cd frontend && pnpm check
     zizmor:
       glob: .github/workflows/**
       run: zizmor --offline --strict-collection .github/workflows
@@ -45,7 +44,7 @@ pre-push:
       run: cd backend && uv run --locked poe check-integration
     frontend-contract-and-build:
       priority: 3
-      run: cd frontend && pnpm api:check && pnpm build:production
+      run: cd frontend && pnpm build
     e2e:
       priority: 4
       exclude:

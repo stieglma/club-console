@@ -196,7 +196,7 @@ jobs:
 
   frontend-checks-and-build:
     needs: [changes, licenses]
-    # Backend-only changes still need API contract verification.
+    # Backend-only changes must also pass frontend compatibility checks.
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-24.04
     permissions:
@@ -236,14 +236,8 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
           require-lockfile: true
           install: true
-      - name: Verify API contract and generated client
-        run: pnpm api:check
-      - name: Run frontend checks and tests
-        if: needs.changes.outputs.frontend == 'true'
-        run: pnpm check
-      - name: Build frontend
-        if: needs.changes.outputs.frontend == 'true'
-        run: pnpm build:production
+      - name: Generate API artifacts, check compatibility and build frontend
+        run: pnpm build
       # Fork and Dependabot PRs still run checks, but cannot authenticate via OIDC.
       - name: Authenticate to SonarQube Cloud via OIDC
         if: >-

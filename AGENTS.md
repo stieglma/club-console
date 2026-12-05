@@ -16,7 +16,7 @@ Keep human-facing documentation in `docs/`, not at the repository root. The lega
 - `backend/`: independent Django/Django Ninja project, managed with uv and Poe
 - `frontend/`: independent React/TypeScript/Vite+ project, managed with pnpm
 - `docs/`: human-facing documentation (no package or workspace)
-- `api/openapi.json`: committed API contract
+- `api/openapi.json`: ignored, generated API contract
 - `scripts/`: license tooling, its tests, and publication scanning
 - `.github/scripts/`: workflow job selection, result aggregation, and their tests
 - `.github/workflows/`: component CI and workflow/secret security checks
@@ -37,7 +37,8 @@ concepts. Distinguish planned features from implemented behavior.
 - `APP_ENV=test` selects public disposable fixtures. No real secrets are required
   for CI, but tests need PostgreSQL. Never use this profile with real data.
 - Do not edit generated API/Varlock files manually. Regenerate them using the
-  [documented commands](docs/development.md#api-contract) and commit the output.
+  [documented commands](docs/development.md#api-contract). API output is ignored;
+  keep generated Varlock output tracked.
 - Keep changes focused; do not bypass hooks, weaken checks, or add broad analyzer
   exclusions. Report verification blockers honestly.
 - Do not add implementation narratives, test inventories, or speculative future

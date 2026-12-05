@@ -1,5 +1,7 @@
 import { once } from "node:events";
-import { mkdir, open, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, open, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +11,9 @@ import { runProcess, startProcess, stopProcess, waitForApp } from "./e2e-lifecyc
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const backend = resolve(frontend, "../backend");
 const results = resolve(frontend, "test-results");
+const totpRequired = process.env.E2E_TOTP_REQUIRED ?? "true";
+if (!["true", "false"].includes(totpRequired))
+  throw new Error("E2E_TOTP_REQUIRED must be true or false");
 const controller = new AbortController();
 const interrupt = () => controller.abort(new Error("E2E interrupted"));
 process.once("SIGINT", interrupt);
@@ -18,6 +23,7 @@ const started = Date.now();
 let database;
 let server;
 let log;
+let privateDirectory;
 try {
   await rm(results, { recursive: true, force: true });
   await rm(resolve(frontend, "playwright-report"), { recursive: true, force: true });
@@ -36,6 +42,7 @@ try {
     .withStartupTimeout(60_000)
     .start();
   controller.signal.throwIfAborted();
+  privateDirectory = await mkdtemp(join(tmpdir(), "club-console-e2e-"));
   const env = {
     ...process.env,
     APP_ENV: "test",
@@ -50,6 +57,11 @@ try {
     POSTGRES_HOST: database.getHost(),
     POSTGRES_PORT: String(database.getMappedPort(5432)),
     FRONTEND_ENABLED: "true",
+    AUTH_TOTP_REQUIRED: totpRequired,
+    DISABLE_DEFAULT_ADMIN_ACCOUNT: "false",
+    APP_URL: "http://127.0.0.1:8000",
+    AUTH_MFA_ENCRYPTION_KEY: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+    BOOTSTRAP_PASSWORD_FILE: join(privateDirectory, "bootstrap-password"),
   };
   delete env.__VARLOCK_ENV;
   const run = (args, cwd = backend) =>
@@ -70,6 +82,7 @@ try {
     socket.close((error) => (error ? reject(error) : resolveClose())),
   );
   const origin = `http://127.0.0.1:${port}`;
+  env.APP_URL = origin;
   log = await open(resolve(results, "server.log"), "w");
   server = startProcess(
     "uv",
@@ -106,6 +119,7 @@ try {
       try {
         if (database) await database.stop({ timeout: 10_000, remove: true, removeVolumes: true });
       } finally {
+        if (privateDirectory) await rm(privateDirectory, { recursive: true, force: true });
         clearTimeout(deadline);
         process.removeListener("SIGINT", interrupt);
         process.removeListener("SIGTERM", interrupt);

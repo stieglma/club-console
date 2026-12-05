@@ -34,7 +34,11 @@ class ChangeSelectionTests(unittest.TestCase):
                     self.assertFalse(result["contract"])
 
     def test_application_only_changes_skip_markdown(self):
-        for path in ["backend/src/api.py", "frontend/src/App.tsx", "api/openapi.json"]:
+        for path in [
+            "backend/src/api.py",
+            "frontend/src/App.tsx",
+            "frontend/openapi-ts.config.ts",
+        ]:
             with self.subTest(path=path):
                 self.assertFalse(ci_changes.classify([path])["markdown"])
 
@@ -45,13 +49,26 @@ class ChangeSelectionTests(unittest.TestCase):
                 self.assertTrue(ci_changes.classify(paths)["markdown"])
 
     def test_backend_also_checks_contract(self):
-        result = ci_changes.classify(["backend/src/api.py"])
-        self.assertTrue(result["backend"])
-        self.assertTrue(result["contract"])
-        self.assertFalse(result["frontend"])
+        for path in [
+            "backend/src/api.py",
+            "backend/scripts/export_openapi.py",
+            "backend/pyproject.toml",
+            "backend/uv.lock",
+        ]:
+            with self.subTest(path=path):
+                result = ci_changes.classify([path])
+                self.assertTrue(result["backend"])
+                self.assertTrue(result["contract"])
+                self.assertFalse(result["frontend"])
 
     def test_frontend_and_contract_changes(self):
-        for path in ["frontend/tests/App.test.tsx", "api/openapi.json"]:
+        for path in [
+            "frontend/tests/App.test.tsx",
+            "frontend/openapi-ts.config.ts",
+            "frontend/scripts/api-contract.mjs",
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml",
+        ]:
             with self.subTest(path=path):
                 result = ci_changes.classify([path])
                 self.assertTrue(result["frontend"])

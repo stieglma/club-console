@@ -1,109 +1,68 @@
 import type { IconName } from "@/components/layout/Icon";
+import { t } from "./i18n";
 
 type Page = { path: string; title: string; icon: IconName; description: string };
-
-function plannedPage(path: string, title: string, icon: IconName, description: string): Page {
-  return { path, title, icon, description };
+type PageId =
+  | "members"
+  | "former"
+  | "contacts"
+  | "families"
+  | "lists"
+  | "anniversaries"
+  | "fees"
+  | "invoices"
+  | "donations"
+  | "club"
+  | "departments"
+  | "tax";
+function plannedPage(path: string, id: PageId, icon: IconName): Page {
+  return { path, title: t(`page.${id}.title`), icon, description: t(`page.${id}.description`) };
 }
-
 export const navigationGroups: { id: string; title: string; pages: Page[] }[] = [
   {
     id: "members",
-    title: "Mitgliederverwaltung",
+    title: t("nav.members"),
     pages: [
-      plannedPage("/members", "Mitglieder", "people", "Mitglieder des Vereins verwalten."),
-      plannedPage(
-        "/members/former",
-        "Ehemalige Mitglieder",
-        "archive",
-        "Ausgetretene Mitglieder und ihre bisherigen Mitgliedschaften einsehen.",
-      ),
-      plannedPage(
-        "/contacts",
-        "Kontakte",
-        "contact",
-        "Kontakte außerhalb der Mitgliedschaft verwalten.",
-      ),
-      plannedPage(
-        "/families",
-        "Familien",
-        "family",
-        "Mitglieder zu Familien zusammenfassen und ihre Zuordnung verwalten.",
-      ),
+      plannedPage("/members", "members", "people"),
+      plannedPage("/members/former", "former", "archive"),
+      plannedPage("/contacts", "contacts", "contact"),
+      plannedPage("/families", "families", "family"),
     ],
   },
   {
     id: "lists",
-    title: "Listen & Auswertungen",
+    title: t("nav.lists"),
     pages: [
-      plannedPage(
-        "/lists",
-        "Gespeicherte Listen",
-        "list",
-        "Gespeicherte Mitgliederlisten und ihre Filter verwalten.",
-      ),
-      plannedPage(
-        "/lists/anniversaries",
-        "Vereinsjubiläen",
-        "anniversary",
-        "Mitglieder nach ihrer Vereinszugehörigkeit für Jubiläen auswerten.",
-      ),
+      plannedPage("/lists", "lists", "list"),
+      plannedPage("/lists/anniversaries", "anniversaries", "anniversary"),
     ],
   },
   {
     id: "finance",
-    title: "Finanzen",
+    title: t("nav.finance"),
     pages: [
-      plannedPage(
-        "/membership-fees",
-        "Mitgliedsbeiträge",
-        "wallet",
-        "Mitgliedsbeiträge und Zahlungsläufe verwalten.",
-      ),
-      plannedPage("/invoices", "Rechnungen", "receipt", "Rechnungen des Vereins verwalten."),
-      plannedPage(
-        "/donation-receipts",
-        "Spendenquittungen",
-        "donation",
-        "Spendenquittungen erstellen und verwalten.",
-      ),
+      plannedPage("/membership-fees", "fees", "wallet"),
+      plannedPage("/invoices", "invoices", "receipt"),
+      plannedPage("/donation-receipts", "donations", "donation"),
     ],
   },
   {
     id: "settings",
-    title: "Einstellungen",
+    title: t("nav.settings"),
     pages: [
-      plannedPage(
-        "/settings/club",
-        "Vereinsdaten",
-        "building",
-        "Grundlegende Angaben zum Verein einsehen und bearbeiten.",
-      ),
-      plannedPage(
-        "/settings/departments-fees",
-        "Sparten & Beiträge",
-        "settings",
-        "Sparten und Beitragsstrukturen des Vereins verwalten.",
-      ),
-      plannedPage(
-        "/settings/tax",
-        "Steuern & Spenden",
-        "tax",
-        "Steuerliche Angaben und Einstellungen für Spendenquittungen verwalten.",
-      ),
+      plannedPage("/settings/club", "club", "building"),
+      plannedPage("/settings/departments-fees", "departments", "settings"),
+      plannedPage("/settings/tax", "tax", "tax"),
     ],
   },
 ];
-
 export function normalizePathname(pathname: string) {
   let end = pathname.length;
   while (end > 0 && pathname[end - 1] === "/") end--;
   return pathname.slice(0, end) || "/";
 }
-
 export function resolvePage(pathname: string) {
-  const normalized = normalizePathname(pathname);
-  const path = normalized === "/" ? "/members" : normalized;
+  const path = normalizePathname(pathname);
   for (const group of navigationGroups) {
     const page = group.pages.find((entry) => entry.path === path);
     if (page) return { ...page, group: group.title, groupId: group.id };

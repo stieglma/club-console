@@ -20,11 +20,19 @@ Testcontainers cleanup support must be available.
 # Linux hosts may also need browser system libraries:
 (cd frontend && pnpm exec playwright install-deps chromium)
 (cd frontend && pnpm e2e)
+# Also exercise the explicit development-only TOTP opt-out:
+(cd frontend && E2E_TOTP_REQUIRED=false pnpm e2e)
 ```
 
 The runner owns its disposable PostgreSQL container, builds the production app,
 and cleans up its server and database. Do not run other builds, assembly or API
-generation concurrently in the same checkout.
+generation concurrently in the same checkout. Authentication is enabled: a setup
+project uses the private bootstrap link to set a synthetic password, enroll TOTP,
+and save a test-only session for the browser projects. `E2E_TOTP_REQUIRED=false`
+uses optional enrollment instead; initial password setup remains mandatory and
+enrolled accounts still require a second factor at login. The runner removes its
+private link directory during cleanup. Browser artifacts contain synthetic
+session credentials and recovery codes; never reuse these fixtures with real data.
 `pnpm smoke` is an alias for `pnpm e2e`.
 
 ## Execution

@@ -55,7 +55,7 @@ In a backend terminal:
 ```sh
 cd backend
 APP_ENV=test varlock run -- uv run --locked python manage.py migrate
-APP_ENV=test varlock run -- uv run --locked uvicorn club_console_backend.asgi:application --reload
+APP_ENV=test AUTH_TOTP_REQUIRED=false varlock run -- uv run --locked uvicorn club_console_backend.asgi:application --reload
 ```
 
 In a frontend terminal:
@@ -65,7 +65,17 @@ cd frontend
 pnpm dev
 ```
 
-Open the URL printed by Vite. Its `/api/` proxy targets Django on port 8000.
+Open the URL printed by Vite. Its `/api/` and `/_allauth/` proxies target Django
+on port 8000. `APP_URL` is the canonical frontend origin; assembled delivery
+defaults to `http://127.0.0.1:8000`.
+
+ASGI startup initializes the bootstrap account after migrations and logs the path
+of an owner-only temporary-password file, never its contents. Read that file
+privately, log in with username `admin`, and change the temporary password before
+using business functionality. If required, enroll an authenticator next. Remove
+the file after secure delivery. There are no default passwords or setup links.
+Restarting never requires the file or rotates an existing password.
+
 After stopping both servers, remove the disposable database:
 
 ```sh
@@ -108,6 +118,74 @@ After changing the schema, regenerate and commit the typed loader:
 
 Backend tests use separate test settings and need PostgreSQL, but no real secrets.
 The database role must be able to create and drop the test database.
+
+### Authentication configuration and recovery
+
+Outside disposable tests, supply a dedicated `AUTH_MFA_ENCRYPTION_KEY`: a Fernet
+key (32 random bytes, URL-safe base64 encoded), independent of the Django signing
+key. Back it up separately from the database. Losing it makes stored TOTP and
+recovery-code material unreadable; operator recovery then requires fresh setup.
+Changing it without re-encrypting existing data is not key rotation.
+
+`AUTH_TOTP_REQUIRED` defaults to `true`. Explicit `false` is allowed only outside
+`APP_ENV=production`: users can proceed without enrollment and enroll later under
+account security. Enrolled accounts still require a TOTP
+or recovery code at login, even in development. Existing registrations are never
+removed by this setting. Production
+requires TOTP, `DJANGO_DEBUG=false`, and an explicit HTTPS `APP_URL`; it uses secure
+HttpOnly session cookies. Login sessions last eight hours, and sensitive changes
+require password and second-factor authentication within five minutes.
+
+The bootstrap password file defaults to a private per-instance directory under
+the system temporary directory. `BOOTSTRAP_PASSWORD_FILE` optionally chooses
+another location (replacing `BOOTSTRAP_LINK_FILE`); its parent must already exist,
+be owned by the process user, and have mode `0700`. The file has mode `0600` and
+must be outside the served frontend tree. Startup does not inspect it again after
+account creation. If the temporary password is lost, use explicit operator
+recovery with the stable account UUID shown in account administration:
+
+```sh
+(cd backend && varlock run -- uv run --locked python manage.py recover_account ACCOUNT_UUID)
+```
+
+Use `recover_account --bootstrap` instead when recovering the designated fallback
+without knowing its UUID. Recovery invalidates all sessions and interrupted login
+flows, replaces the password, requires a user password change, audits the operation,
+and writes the replacement temporary password to a private file. It retains any
+existing authenticator; add `--reset-authenticator` only when explicitly recovering
+a lost authenticator as well (this also removes its recovery codes). Recovery does
+not activate disabled accounts or override bootstrap-disable policy. Verify
+identity, deliver passwords, and notify affected users securely outside the
+application; there is no SMTP or public signup/forgot-password flow.
+
+Accounts are provisioned manually under account administration, using usernames
+of 1–150 ASCII letters, numbers, hyphens, underscores or periods. Login and database
+uniqueness are case-insensitive. No email input is used. Creation and administrative
+password replacement show a backend-generated temporary password once; closing
+the dialog discards it. Lost passwords must be replaced, not retrieved. Password
+replacement preserves the existing second factor; lost-authenticator reset is a
+separate action. Users change temporary passwords through the ordinary allauth
+password-change flow before admission to business functionality.
+
+Before upgrading an existing deployment, back up the database and privately check
+usernames for invalid characters or case collisions. The migration stops without
+merging accounts or printing identifying values if correction is needed. Resolve
+conflicts explicitly before retrying. Existing UUID-style usernames remain valid
+and can be renamed administratively. The migration removes setup grants and
+transitions administrative pending state to active without clearing the password
+change requirement. Old setup links and sessions no longer work; accounts with
+unusable passwords need a new temporary password through operator recovery or
+account administration. Existing authenticator encryption is retained; the new
+session format encrypts entire session payloads and expires legacy sessions.
+
+Create and finish setting up a personal technical-admin account before setting
+`DISABLE_DEFAULT_ADMIN_ACCOUNT=true` and restarting. The retained bootstrap account
+is identified independently of its editable username. Re-enabling requires a
+configuration change and restart and does not bypass password or TOTP checks.
+The audit screen records administrative changes to accounts, groups, and access
+configuration, not personal login, password-change, or setup history. Administrative
+records have no automatic purge in this version; establish a retention policy
+before using real personal data.
 
 ## Checks
 
@@ -159,15 +237,32 @@ gh actions-lock --verify --fail-on-warning
 ## API contract
 
 Both dependency environments must be installed. No running server, database or
-real secrets are required:
+real secrets are required. The exporter combines Ninja endpoints with the enabled
+browser-only subset of allauth's maintained contract; disabled authentication
+routes are not exported:
 
 ```sh
-(cd frontend && pnpm api:update)
-(cd frontend && pnpm api:check)
+(cd frontend && pnpm api:generate)
 ```
 
-Commit `api/openapi.json` and `frontend/src/api/generated/` together; do not edit
-generated files by hand. To export only the backend schema:
+The source of truth is the backend API definitions and pinned generation tooling.
+`api/openapi.json` and `frontend/src/api/generated/` are ignored build artifacts;
+never edit or commit them. The command above exports the backend schema first,
+then generates the SDK, TypeScript types and Zod runtime validators, removing
+obsolete output. Run it after a clean checkout (with both dependency environments
+installed) and again after changing backend API definitions or generator settings.
+
+`pnpm dev`, `pnpm check`, `pnpm test`, `pnpm typecheck`, `pnpm lint`,
+`pnpm deadcode`, `pnpm build:production` and `pnpm build` generate fresh artifacts
+before consuming them. Use `pnpm check` to catch frontend incompatibilities after
+API changes, or `pnpm build` for checks and a production build. Combined pipelines
+generate once; the internal `check:generated` and `build:generated` scripts require
+fresh generation earlier in the same pipeline and are not clean-checkout entry
+points. Refresh generation and restart the dev server after backend API changes.
+Generation itself needs no server, database or real secrets; other commands retain
+their usual prerequisites.
+
+To export only the backend schema (without refreshing the frontend client):
 
 ```sh
 (cd backend && uv run --locked python scripts/export_openapi.py)

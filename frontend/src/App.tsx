@@ -1,16 +1,53 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiExample } from "@/components/ApiExample";
-import { Icon } from "@/components/layout/Icon";
+import type { SessionResponse } from "@/api/generated/types.gen";
+import { accountApi } from "@/api/accounts";
+import { Administration } from "@/components/Administration";
+import { Authentication, PersonalSecurity } from "@/components/Authentication";
+import { errorText, t } from "@/lib/i18n";
+import { Icon, type IconName } from "@/components/layout/Icon";
 import { AppLink, usePathname } from "@/lib/navigation";
-import { navigationGroups, normalizePathname, resolvePage } from "@/lib/pages";
+import { navigationGroups, resolvePage } from "@/lib/pages";
+import { ClubBrand } from "@/components/layout/ClubBrand";
 import "./shell.css";
 
 export function App() {
+  return (
+    <Authentication>
+      {(session, refresh) => <Shell session={session} refresh={refresh} />}
+    </Authentication>
+  );
+}
+
+function Shell({ session, refresh }: { session: SessionResponse; refresh: () => Promise<void> }) {
   const pathname = usePathname();
-  const page = resolvePage(pathname);
-  const isApiExample = normalizePathname(pathname) === "/tools/api-example";
-  const title = page?.title ?? (isApiExample ? "API-Beispiel" : "Seite nicht gefunden");
+  const home = pathname === "/";
+  const administration =
+    pathname === "/users"
+      ? "accounts"
+      : pathname === "/access"
+        ? "groups"
+        : pathname === "/audit"
+          ? "audit"
+          : null;
+  const security = pathname === "/security";
+  const canView = (group: string) =>
+    (session.permissions ?? []).includes(
+      group === "finance"
+        ? "finance.read"
+        : group === "settings"
+          ? "club_settings.read"
+          : "members.read",
+    );
+  const page = home ? null : resolvePage(pathname);
+  const title = home
+    ? t("home.title")
+    : administration
+      ? t(`admin.${administration}`)
+      : security
+        ? t("auth.personal")
+        : (page?.title ?? t("shell.notFound"));
   const [collapsed, setCollapsed] = useState(false);
+  const [message, setMessage] = useState("");
   const [closedGroups, setClosedGroups] = useState<string[]>(() =>
     page?.groupId === "settings" ? [] : ["settings"],
   );
@@ -49,88 +86,124 @@ export function App() {
   function navigation(isMobile: boolean) {
     const iconOnly = collapsed && !isMobile;
     const prefix = isMobile ? "mobile" : "desktop";
+    const link = (href: string, label: string, icon: IconName) => (
+      <li>
+        <AppLink
+          className="shell-nav-link"
+          href={href}
+          title={iconOnly ? label : undefined}
+          aria-current={pathname === href ? "page" : undefined}
+          onClick={() => mobileDialog.current?.close()}
+        >
+          <Icon name={icon} />
+          <span className={iconOnly ? "sr-only" : "shell-nav-label"}>{label}</span>
+        </AppLink>
+      </li>
+    );
     return (
       <>
         <AppLink
           href="/"
           className="shell-brand"
-          aria-label="Club Console — Mitglieder"
+          aria-label="Club Console"
           onClick={() => mobileDialog.current?.close()}
         >
-          <span className="shell-mark" aria-hidden="true">
-            c<span>.</span>
-          </span>
-          <span className={iconOnly ? "sr-only" : ""}>
-            club console<small>Vereinsverwaltung</small>
-          </span>
+          <ClubBrand iconOnly={iconOnly} />
         </AppLink>
         {isMobile ? (
           <button className="shell-toggle" onClick={() => mobileDialog.current?.close()}>
             <Icon name="close" />
-            Menü schließen
+            {t("shell.closeMenu")}
           </button>
         ) : (
           <button
             className="shell-toggle"
             aria-expanded={!collapsed}
             aria-controls="desktop-navigation"
-            aria-label={collapsed ? "Sidebar erweitern" : "Sidebar einklappen"}
-            title={collapsed ? "Sidebar erweitern" : undefined}
+            aria-label={collapsed ? t("shell.expand") : t("shell.collapse")}
+            title={collapsed ? t("shell.expand") : undefined}
             onClick={() => setCollapsed(!collapsed)}
           >
             <Icon name="panel" />
-            {!iconOnly && <span>Menü einklappen</span>}
+            {!iconOnly && <span>{t("shell.collapseMenu")}</span>}
           </button>
         )}
-        <nav id={`${prefix}-navigation`} aria-label="Hauptnavigation">
-          {navigationGroups.map((group) => {
-            const expanded = iconOnly || !closedGroups.includes(group.id);
-            return (
-              <section className="shell-nav-group" key={group.id} aria-label={group.title}>
-                {!iconOnly && (
-                  <button
-                    className="shell-group-toggle"
-                    aria-expanded={expanded}
-                    aria-controls={`${prefix}-${group.id}`}
-                    onClick={() => toggleGroup(group.id)}
-                  >
-                    {group.title}
-                    <span className={expanded ? "shell-chevron-open" : ""}>
-                      <Icon name="chevron" />
-                    </span>
-                  </button>
-                )}
-                <ul id={`${prefix}-${group.id}`} hidden={!expanded}>
-                  {group.pages.map((entry) => (
-                    <li key={entry.path}>
-                      <AppLink
-                        href={entry.path}
-                        className="shell-nav-link"
-                        aria-current={page?.path === entry.path ? "page" : undefined}
-                        aria-label={`${entry.title} — geplant`}
-                        title={iconOnly ? `${entry.title} — geplant` : undefined}
-                        onClick={() => mobileDialog.current?.close()}
-                      >
-                        <Icon name={entry.icon} />
-                        {!iconOnly && (
-                          <>
-                            <span className="shell-nav-label">{entry.title}</span>
-                            <span className="shell-planned">Geplant</span>
-                          </>
-                        )}
-                      </AppLink>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+        <nav id={`${prefix}-navigation`} aria-label={t("shell.navigation")}>
+          {navigationGroups
+            .filter((group) => canView(group.id))
+            .map((group) => {
+              const expanded = iconOnly || !closedGroups.includes(group.id);
+              return (
+                <section className="shell-nav-group" key={group.id} aria-label={group.title}>
+                  {!iconOnly && (
+                    <button
+                      className="shell-group-toggle"
+                      aria-expanded={expanded}
+                      aria-controls={`${prefix}-${group.id}`}
+                      onClick={() => toggleGroup(group.id)}
+                    >
+                      {group.title}
+                      <span className={expanded ? "shell-chevron-open" : ""}>
+                        <Icon name="chevron" />
+                      </span>
+                    </button>
+                  )}
+                  <ul id={`${prefix}-${group.id}`} hidden={!expanded}>
+                    {group.pages.map((entry) => (
+                      <li key={entry.path}>
+                        <AppLink
+                          href={entry.path}
+                          className="shell-nav-link"
+                          aria-current={page?.path === entry.path ? "page" : undefined}
+                          aria-label={`${entry.title} — ${t("shell.plannedSuffix")}`}
+                          title={
+                            iconOnly ? `${entry.title} — ${t("shell.plannedSuffix")}` : undefined
+                          }
+                          onClick={() => mobileDialog.current?.close()}
+                        >
+                          <Icon name={entry.icon} />
+                          {!iconOnly && (
+                            <>
+                              <span className="shell-nav-label">{entry.title}</span>
+                              <span className="shell-planned">{t("shell.planned")}</span>
+                            </>
+                          )}
+                        </AppLink>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          <ul>
+            {link("/", t("home.title"), "family")}
+            {link("/security", t("auth.personal"), "settings")}
+            {(session.permissions ?? []).includes("users.read") &&
+              link("/users", t("admin.accounts"), "people")}
+            {(session.technical_admin || (session.permissions ?? []).includes("access.read")) &&
+              link("/access", t("admin.groups"), "contact")}
+            {session.technical_admin && link("/audit", t("admin.audit"), "list")}
+            <li>
+              <button
+                className="shell-nav-link"
+                onClick={() =>
+                  void accountApi
+                    .logout()
+                    .then(refresh)
+                    .catch((error: unknown) => setMessage(errorText(error)))
+                }
+              >
+                <Icon name="close" />
+                <span className={iconOnly ? "sr-only" : "shell-nav-label"}>{t("auth.logout")}</span>
+              </button>
+            </li>
+          </ul>
         </nav>
         <div className="shell-sidebar-note">
           {!iconOnly && (
             <>
               <span className="shell-note-dot" />
-              Aufbau der Anwendung
+              {t("shell.construction")}
             </>
           )}
         </div>
@@ -141,12 +214,12 @@ export function App() {
   return (
     <div className={`app-shell ${collapsed ? "shell-collapsed" : ""}`}>
       <a className="shell-skip" href="#main-content">
-        Zum Inhalt springen
+        {t("shell.skip")}
       </a>
-      <aside className="shell-sidebar" aria-label="Seitennavigation">
+      <aside className="shell-sidebar" aria-label={t("shell.sidebar")}>
         {navigation(false)}
       </aside>
-      <dialog className="shell-mobile-dialog" ref={mobileDialog} aria-label="Navigationsmenü">
+      <dialog className="shell-mobile-dialog" ref={mobileDialog} aria-label={t("shell.menu")}>
         {navigation(true)}
       </dialog>
       <main className="shell-main" id="main-content" tabIndex={-1} ref={main}>
@@ -156,60 +229,65 @@ export function App() {
           onClick={() => mobileDialog.current?.showModal()}
         >
           <Icon name="menu" />
-          Menü öffnen
+          {t("shell.openMenu")}
         </button>
         <header className="shell-page-header">
-          <p className="shell-eyebrow">
-            {page?.group ?? (isApiExample ? "Technik" : "Club Console")}
-          </p>
+          <p className="shell-eyebrow">{page?.group ?? "Club Console"}</p>
           <h1>{title}</h1>
           <p className="shell-page-description">
-            {page?.description ??
-              (isApiExample
-                ? "Technisches Beispiel für die Verbindung zum Backend."
-                : "Unter dieser Adresse gibt es keine Seite.")}
+            {home
+              ? t("home.description")
+              : administration || security
+                ? ""
+                : (page?.description ?? t("shell.missingDescription"))}
           </p>
         </header>
-        {page ? (
+        {message && <p role="alert">{message}</p>}
+        {administration ? (
+          <Administration
+            key={administration}
+            section={administration}
+            session={session}
+            refresh={refresh}
+          />
+        ) : security ? (
+          <PersonalSecurity session={session} refresh={refresh} />
+        ) : home ? (
+          <section className="security-card">
+            <p>{session.username}</p>
+          </section>
+        ) : page && !canView(page.groupId) ? (
+          <p role="alert">{t("error.forbidden")}</p>
+        ) : page ? (
           <section className="shell-placeholder" aria-labelledby="placeholder-title">
             <span className="shell-placeholder-icon">
               <Icon name={page.icon} />
             </span>
             <span className="shell-page-badge">
               <Icon name="pending" />
-              Geplant
+              {t("shell.planned")}
             </span>
-            <h2 id="placeholder-title">Noch nicht implementiert</h2>
-            <p>
-              Diese Seite ist als Teil der Anwendungsstruktur vorgesehen. Die Funktionen für „
-              {page.title}“ sind noch nicht verfügbar.
-            </p>
-            <p className="shell-placeholder-note">
-              Hier werden noch keine Vereinsdaten angezeigt oder bearbeitet.
-            </p>
+            <h2 id="placeholder-title">{t("shell.unimplemented")}</h2>
+            <p>{t("shell.placeholder")}</p>
+            <p className="shell-placeholder-note">{t("shell.noData")}</p>
           </section>
-        ) : isApiExample ? (
-          <ApiExample />
         ) : (
           <section className="shell-placeholder" aria-labelledby="not-found-title">
             <span className="shell-placeholder-icon">
               <Icon name="search" />
             </span>
-            <h2 id="not-found-title">Seite nicht verfügbar</h2>
-            <p>Prüfe die Adresse oder wähle eine Seite aus dem Menü.</p>
-            <AppLink className="shell-text-link" href="/members">
-              Zur Mitgliederseite
+            <h2 id="not-found-title">{t("shell.unavailable")}</h2>
+            <p>{t("shell.checkAddress")}</p>
+            <AppLink className="shell-text-link" href="/">
+              {t("home.title")}
             </AppLink>
           </section>
         )}
         <footer className="shell-footer">
           <span>Club Console</span>
           <div>
-            <AppLink href="/tools/api-example" aria-current={isApiExample ? "page" : undefined}>
-              API-Beispiel
-            </AppLink>
             <a href={`${import.meta.env.BASE_URL}third-party/THIRD_PARTY_NOTICES.txt`}>
-              Third-party notices
+              {t("shell.notices")}
             </a>
           </div>
         </footer>

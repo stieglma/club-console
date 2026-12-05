@@ -6,11 +6,11 @@
     "vite.config.ts",
     "openapi-ts.config.ts",
     "scripts/*.mjs",
-    "e2e/**/*.spec.ts",
+    "e2e/**/*.ts",
     "playwright.config.ts"
   ],
   "ignorePatterns": ["src/api/generated/**"],
-  "ignoreDependencies": ["zustand", "zod"],
+  "ignoreDependencies": ["zustand"],
   "rules": {
     "unused-dev-dependencies": "error",
     "unused-optional-dependencies": "error"
