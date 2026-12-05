@@ -1,11 +1,9 @@
 """Constrain maintained allauth tooling to the local-account application policy."""
 
 import re
-import time
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.auth_backends import AuthenticationBackend as AllauthBackend
-from allauth.account.authentication import get_authentication_records
 from allauth.core import context
 from allauth.mfa.adapter import DefaultMFAAdapter
 from cryptography.fernet import Fernet
@@ -13,8 +11,9 @@ from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 
-from .access import login_allowed
+from .access import login_allowed, totp_enrolled
 from .models import User
+from .security import recent_assurance, recent_password
 
 
 class AuthenticationBackend(AllauthBackend):
@@ -48,17 +47,17 @@ class AccountAdapter(DefaultAccountAdapter):
         return super().pre_login(request, user, **kwargs)
 
     def is_reauthentication_required(self, *, app, **kwargs):
-        # Supported policy extension: a just-completed password login is recent
-        # assurance too. Allauth still owns any existing MFA login challenge.
+        # Initial enrollment needs only a recent password; enrolled users need
+        # both factors. The middleware also enforces this for recovery material:
+        # allauth's fallback after True accepts a single reauthentication method.
         request = context.request
-        if request and request.user.is_authenticated:
-            if any(
-                record.get("method") == "password"
-                and record.get("at", 0) >= time.time() - 300
-                for record in get_authentication_records(request, request.user)
-            ):
-                return False
-        return True
+        return not (
+            request
+            and (
+                recent_assurance(request)
+                or (not totp_enrolled(request.user) and recent_password(request))
+            )
+        )
 
     def is_open_for_signup(self, request):
         return False

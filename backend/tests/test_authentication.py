@@ -1,9 +1,11 @@
 """Exercise supported allauth endpoints and direct application admission."""
 
 import json
+import time
 from datetime import timedelta
 
 import pytest
+from allauth.account.authentication import AUTHENTICATION_METHODS_SESSION_KEY
 from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal import auth as totp_auth
 from django.contrib.sessions.models import Session
@@ -288,6 +290,116 @@ def test_temp_password_never_bypasses_existing_mfa(settings, required):
     )
     assert session(target)["step"] == "password"
     assert Authenticator.objects.filter(user=account, type="totp").exists()
+
+
+@pytest.mark.parametrize("factor", ["stale", "absent"])
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_password_alone_cannot_access_recovery_credentials(factor, method):
+    account = user(technical=True)
+    client = Client(enforce_csrf_checks=True)
+    assert login(client, account).status_code == 200
+    enroll(client)
+    stored = client.session
+    stored.pop("totp_enrolled_at", None)
+    records = stored[AUTHENTICATION_METHODS_SESSION_KEY]
+    records[:] = [record for record in records if record["method"] != "mfa"]
+    if factor == "stale":
+        records.append({"method": "mfa", "type": "totp", "at": time.time() - 301})
+    stored.save()
+    assert (
+        post(
+            client, HEADLESS + "auth/reauthenticate", {"password": PASSWORD}
+        ).status_code
+        == 200
+    )
+    before = Authenticator.objects.get(user=account, type="recovery_codes").data
+    route = HEADLESS + "account/authenticators/recovery-codes"
+    response = client.get(route) if method == "GET" else post(client, route)
+    assert response.status_code == 403
+    assert response.json() == {"code": "reauthentication_required"}
+    assert Authenticator.objects.get(user=account, type="recovery_codes").data == before
+    denied = post(client, "/api/administration/accounts", {"username": "not-created"})
+    assert denied.json()["code"] == "reauthentication_required"
+
+
+@pytest.mark.parametrize("factor", ["totp", "recovery_codes"])
+def test_valid_factor_allows_recovery_regeneration(factor):
+    account = user(technical=True)
+    enrollment = Client(enforce_csrf_checks=True)
+    assert login(enrollment, account).status_code == 200
+    secret = enroll(enrollment)
+    route = HEADLESS + "account/authenticators/recovery-codes"
+    codes = enrollment.get(route).json()["data"]["unused_codes"]
+    client = Client(enforce_csrf_checks=True)
+    assert login(client, account).status_code == 401
+    code = current_code(secret) if factor == "totp" else codes[0]
+    assert (
+        post(client, HEADLESS + "auth/2fa/authenticate", {"code": code}).status_code
+        == 200
+    )
+    assert client.get(route).status_code == 200
+    response = post(client, route)
+    assert response.status_code == 200
+    replacement = response.json()["data"]["unused_codes"]
+    assert replacement and not set(codes) & set(replacement)
+    assert (
+        post(
+            client, HEADLESS + "auth/2fa/reauthenticate", {"code": replacement[0]}
+        ).status_code
+        == 200
+    )
+    assert (
+        post(
+            client, "/api/administration/accounts", {"username": "created-safely"}
+        ).status_code
+        == 200
+    )
+
+
+@pytest.mark.parametrize("timeout,age", [(30, 31), (600, 301)])
+def test_assurance_uses_configured_timeout_for_codes_and_administration(
+    settings, timeout, age
+):
+    settings.ACCOUNT_REAUTHENTICATION_TIMEOUT = timeout
+    account = user(technical=True)
+    client = Client(enforce_csrf_checks=True)
+    assert login(client, account).status_code == 200
+    enroll(client)
+    stored = client.session
+    stored["totp_enrolled_at"] = time.time() - age
+    for record in stored[AUTHENTICATION_METHODS_SESSION_KEY]:
+        record["at"] = time.time() - age
+    stored.save()
+    expected = 200 if age < timeout else 403
+    assert (
+        post(client, HEADLESS + "account/authenticators/recovery-codes").status_code
+        == expected
+    )
+    assert (
+        post(
+            client, "/api/administration/accounts", {"username": "timeout-test"}
+        ).status_code
+        == expected
+    )
+
+
+def test_recent_mfa_without_recent_password_cannot_access_recovery_credentials():
+    account = user()
+    client = Client(enforce_csrf_checks=True)
+    assert login(client, account).status_code == 200
+    enroll(client)
+    stored = client.session
+    for record in stored[AUTHENTICATION_METHODS_SESSION_KEY]:
+        record["at"] = time.time() - 301
+    stored.save()
+    assert (
+        client.get(HEADLESS + "account/authenticators/recovery-codes").status_code
+        == 403
+    )
+    assert (
+        post(client, HEADLESS + "account/authenticators/recovery-codes").status_code
+        == 403
+    )
 
 
 def test_recovery_codes_single_use_and_pending_login_revoked():

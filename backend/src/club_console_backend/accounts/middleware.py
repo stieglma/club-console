@@ -6,6 +6,7 @@ per-account transaction prevents credential replacement racing authentication or
 an enrollment write; no cross-account lock surrounds password checking.
 """
 
+import time
 from contextlib import nullcontext
 
 from django.contrib.auth import logout
@@ -15,6 +16,7 @@ from django.middleware.csrf import CsrfViewMiddleware
 
 from .access import login_allowed, totp_enrolled
 from .models import User
+from .security import recent_assurance
 
 HEADLESS = "/_allauth/browser/v1/"
 ALLOWED = {
@@ -111,12 +113,24 @@ class SecurityMiddleware:
                     return error("password_change_required")
                 if route == "account/authenticators/totp" and totp_enrolled(current):
                     return error("authenticator_already_enrolled")
-                if (
-                    route == "account/authenticators/recovery-codes"
-                    and not totp_enrolled(current)
-                ):
-                    return error("mfa_enrollment_required")
+                if route == "account/authenticators/recovery-codes":
+                    if not totp_enrolled(current):
+                        return error("mfa_enrollment_required")
+                    # Enforce both factors before allauth's single-method
+                    # reauthentication fallback can disclose or replace codes.
+                    if not recent_assurance(request):
+                        return error("reauthentication_required")
         response = self.get_response(request)
+        if (
+            headless
+            and route == "account/authenticators/totp"
+            and request.method == "POST"
+            and response.status_code == 200
+            and request.user.is_authenticated
+        ):
+            # This endpoint verifies the submitted TOTP before activation. Only
+            # the enrolling session gains assurance; sibling sessions do not.
+            request.session["totp_enrolled_at"] = time.time()
         snapshot = request.session.get("credential_version")
         current = User.objects.filter(pk=snapshot[0]).first() if snapshot else None
         if snapshot and (
