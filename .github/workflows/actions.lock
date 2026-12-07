@@ -9,7 +9,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'anchore/sbom-action@v0.24.3'
         - 'astral-sh/setup-uv@v10.4.0'
-        - 'davidanson/markdownlint-cli2-action@v25.0.0'
+        - 'davidanson/markdownlint-cli2-action@v25.1.0'
         - 'dmno-dev/varlock-action@v1.0.5'
         - 'pnpm/setup@v3.2.0'
         - 'sonarsource/sonarqube-auth-action@v1.2'
@@ -45,9 +45,9 @@ dependencies:
         commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
         owner_id: 115962839
         repo_id: 846733598
-    'davidanson/markdownlint-cli2-action@v25.0.0':
-        ref: 'v25.0.0'
-        commit: 'sha1-696eb3f2509270d7b882d2aa68347bc676e7af34'
+    'davidanson/markdownlint-cli2-action@v25.1.0':
+        ref: 'v25.1.0'
+        commit: 'sha1-3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7'
         owner_id: 1828270
         repo_id: 329203602
     'dmno-dev/varlock-action@v1.0.5':
