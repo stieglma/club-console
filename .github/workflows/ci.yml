@@ -42,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Lint repository Markdown
-        uses: DavidAnson/markdownlint-cli2-action@v25.0.0
+        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
         with:
           globs: "**/*.{md,MD}"
 
@@ -74,7 +74,7 @@ jobs:
           require-lockfile: true
           install: true
       - name: Generate universal Python, Node and Actions SBOM
-        uses: anchore/sbom-action@v0.24.3
+        uses: anchore/sbom-action@v0.24.4
         with:
           path: .
           config: .github/syft.yml
@@ -184,7 +184,7 @@ jobs:
           github.event_name == 'push' ||
           (github.event.pull_request.head.repo.full_name == github.repository &&
            github.actor != 'dependabot[bot]')
-        uses: SonarSource/sonarqube-scan-action@v8.5.0
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
         with:
@@ -262,7 +262,7 @@ jobs:
           (github.event_name == 'push' ||
            (github.event.pull_request.head.repo.full_name == github.repository &&
             github.actor != 'dependabot[bot]'))
-        uses: SonarSource/sonarqube-scan-action@v8.5.0
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
         with:
@@ -314,7 +314,7 @@ jobs:
           show-summary: false
           fail-on-error: true
       - name: Generate universal Python, Node and Actions SBOM
-        uses: anchore/sbom-action@v0.24.3
+        uses: anchore/sbom-action@v0.24.4
         with:
           path: .
           config: .github/syft.yml
